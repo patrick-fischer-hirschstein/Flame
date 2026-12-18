@@ -20,6 +20,7 @@
 #include "gog_patch.h"
 #include "patches/big_resolution_fix/expand_surf_idx_array.h"
 #include "patches/micro_patches.h"
+#include "patches/scroll_speed.h"
 #include "tools/bug_hunter.h"
 #include "patches/opengl/opengl_patch.h"
 #include "tools/visual_debug.h"
@@ -100,9 +101,9 @@ int dk2::CDefaultPlayerInterface::tickKeyboard2() {
         return 0;
     GameAction v17_action;
     v17_action.actionKind = 3;
-    v17_action.data1 = ((result * MyResources_instance.playerCfg.scrollSpeed) << 6) / 10;
+    v17_action.data1 = patch::scroll_speed::scale(((result * MyResources_instance.playerCfg.scrollSpeed) << 6) / 10);
     int v11 = (MyResources_instance.playerCfg.scrollSpeed * this->f1098) << 6;
-    v17_action.data2 = (v11 / 10);
+    v17_action.data2 = patch::scroll_speed::scale(v11 / 10);
     v17_action.data3 = 0;
     v17_action.playerTagId = this->playerTagId;
     v18_try_catch = 2;

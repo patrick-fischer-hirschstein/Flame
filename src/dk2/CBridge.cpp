@@ -23,6 +23,7 @@
 #include "dk2_globals.h"
 #include "dk2_functions.h"
 #include "patches/micro_patches.h"
+#include "patches/scroll_speed.h"
 #include "patches/logging.h"
 #include "dk2/resources/file/MyFile.h"
 #include "dk2/math/vec.h"
@@ -702,3 +703,46 @@ int dk2::CBridge::updateCameraState(UpdateCameraStateArgs *arg0) {
     return v116;
 }
 
+
+
+// scroll the camera with the keyboard or the screen edges
+// a2_action: data1 - x direction, data2 - y direction, data3 - fast scroll
+int dk2::CBridge::idx_handler2_7E_cam(uint32_t *a2_action) {
+    int dirX = (int) a2_action[0];
+    int dirY = (int) a2_action[1];
+    int isFast = (int) a2_action[2];
+
+    int frameTimeMs = (int) (g_timeMs795710 - g_timeMs79570C);
+    if (frameTimeMs > 1000) frameTimeMs = 1000;
+
+    int speed = Obj6F2550_instance.gameTick * frameTimeMs;
+    int moveX = ((speed * dirX) << 9) / 1000;
+    int moveY = ((speed * dirY) << 9) / 1000;
+    moveX = patch::scroll_speed::scale(moveX);
+    moveY = patch::scroll_speed::scale(moveY);
+    if (isFast) {
+        moveX <<= 3;
+        moveY <<= 3;
+    }
+
+    // rotate to the camera direction. both tables are one sine table shifted by a quarter
+    uint16_t direction = this->camera.direction;
+    int dirSin = (&g_angle2048_to_x[0])[direction];
+    int dirCos = (&g_angle2048_to_y[0])[direction];
+    int rotY = ((moveY * dirCos) >> 16) + ((moveX * dirSin) >> 16);
+    int rotX = ((moveX * dirCos) >> 16) - ((moveY * dirSin) >> 16);
+
+    Vec3i offset;
+    int mode = this->v_fCC_getCameraMode();
+    if (mode == 2 || mode == 1 || mode == 10) {
+        offset.x = rotX;
+        offset.y = rotY;
+    } else {  // the farther the camera, the faster the scroll
+        int zoomLevel = this->camera.curZoomLevel.value;
+        offset.x = (zoomLevel * rotX) >> 13;
+        offset.y = (zoomLevel * rotY) >> 13;
+    }
+    offset.z = isFast;
+    this->camera.fun_449BD0(&offset);
+    return 1;
+}

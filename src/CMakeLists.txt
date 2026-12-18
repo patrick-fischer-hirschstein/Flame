@@ -124,6 +124,7 @@ add_library(${TARGET} SHARED
         dk2/gui/main_gui.cpp
         dk2/gui/CDefaultPlayerInterface_game_gui.cpp
         dk2/gui/CGuiManager.cpp
+        dk2/gui/font_select.cpp
         dk2/gui/button_render.cpp
         dk2/gui/CWindow.cpp
 
@@ -162,6 +163,7 @@ add_library(${TARGET} SHARED
         patches/protocol_dump.cpp
         patches/registry_to_config.cpp
         patches/limit_tps.cpp
+        patches/scroll_speed.cpp
         patches/auto_network.cpp
         patches/scheduler.cpp
         patches/replace_heap.cpp
@@ -176,8 +178,12 @@ add_library(${TARGET} SHARED
         patches/big_resolution_fix/expand_surf_idx_array.cpp
         patches/big_resolution_fix/big_resolution_fix.cpp
         patches/big_resolution_fix/screen_resolution.cpp
+        patches/big_resolution_fix/hires_camera.cpp
+        patches/big_resolution_fix/hires_font.cpp
+        patches/big_resolution_fix/extended_zoom.cpp
 
         patches/gui/main/main_layout.cpp
+        patches/gui/main/options/resolution_switch.cpp
         patches/gui/main/single_player/btn_custom_campaign.cpp
         patches/gui/main/single_player/win_custom_campaign.cpp
 

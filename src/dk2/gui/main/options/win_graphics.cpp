@@ -9,6 +9,13 @@
 #include <dk2/gui/ButtonCfg.h>
 #include <dk2/gui/WindowCfg.h>
 #include "../main_layout.h"
+#include <dk2/MyWindow.h>
+#include <dk2/button/CButton.h>
+#include <dk2/components/CFrontEndComponent.h>
+#include <dk2/gui/CWindow.h>
+#include <dk2/gui/RenderButtonTextInfo.h>
+#include <dk2_globals.h>
+#include <patches/gui/main/options/resolution_switch.h>
 
 namespace {
 
@@ -54,7 +61,7 @@ namespace {
             48, 1348, 788, 140, 0, 0, 0, 0, 0, NULL, dk2::CButton_render_532330, 0x00000000, 134, 0x00000000, 0x00030001, 0
         },
         {
-            BT_CClickButton, 124, 0, dk2::ResolutionBtn_handleLeftClick_54C2A0, dk2::ResolutionBtn_handleRightClick_54C3F0, 0, 0, 0x0000007C, 0x00000000, 0,
+            BT_CClickButton, 124, 0, patch::resolution_switch::handleLeftClick, patch::resolution_switch::handleRightClick, 0, 0, 0x0000007C, 0x00000000, 0,
             492, 1348, 820, 140, 0, 0, 820, 140, 0, NULL, dk2::CClickButton_render_532670, 0x00000000, 0, 0x00000000, 0x00000001, 33
         },
         {
@@ -103,3 +110,47 @@ dk2::WindowCfg *Options_Graphics_layout() {
     return &Options_Graphics_WinCfg;
 }
 
+
+
+// prerenders the texts of the switch buttons of Options -> Graphics
+char dk2::CFrontEndComponent::renderButtonsText_15_0_4() {
+    const int maxInfos = 30;
+    RenderButtonTextInfo infos[maxInfos + 1];  // zero terminated
+    memset(infos, 0, sizeof(infos));
+    int count = 0;
+
+    // resolution switch. the order is the resolution id
+    const int resolutionTextIds[] = {1451, 1452, 1453, 1454, 1550, 1455, 1456};
+    for (int textId : resolutionTextIds) {
+        infos[count].strId = textId;
+        infos[count].btnId = 124;
+        count++;
+    }
+    const int switch680TextIds[] = {1443, 281, 1442};
+    for (int textId : switch680TextIds) {
+        infos[count].strId = textId;
+        infos[count].btnId = 680;
+        count++;
+    }
+    // 3d device switch
+    for (unsigned int i = 0; i < MyWindow_instance.dds_count && count < maxInfos; ++i) {
+        if (utf8_to_unicode(MyWindow_instance.dds__descs_arr16[i], g_wchar_buf, 512)) {
+            UniToMb_convert(g_wchar_buf, (uint8_t *) infos[count].mbstr, sizeof(infos[count].mbstr));
+            infos[count].btnId = 122;
+        }
+        count++;
+    }
+
+    // the prerender slots start after the buttons with static text. see renderButtonsText_5329A0
+    int firstSlot = 0;
+    for (CButton *btn = this->cgui_manager.findGameWindowById(MWID_Graphics)->f66_buttons; btn != NULL; btn = btn->f78_next) {
+        void *renderFun = (void *) btn->f24_renderFun;
+        if (renderFun != (void *) CClickButton_render_532670 && renderFun != (void *) CButton_render_541F50) continue;
+        if (btn->f6F_kind != 7 || !btn->f2C_textId) continue;
+        firstSlot++;
+    }
+    count = patch::resolution_switch::appendButtonTexts(infos, count, maxInfos, firstSlot);
+
+    this->f6701[0] = 1;
+    return this->renderButtonsText_5329A0(MWID_Graphics, 0, infos, 4);
+}

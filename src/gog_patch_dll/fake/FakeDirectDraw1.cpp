@@ -12,6 +12,11 @@
 #include <gog_globals.h>
 #include <gog_fake.h>
 #include <gog_debug.h>
+#include <algorithm>
+#include <utility>
+#include <vector>
+#include <patches/big_resolution_fix/screen_resolution.h>
+#include <patches/gui/main/options/resolution_switch.h>
 
 using namespace gog;
 
@@ -102,36 +107,45 @@ HRESULT FakeDirectDraw1::EnumDisplayModes(DWORD, LPDDSURFACEDESC pDesc, LPVOID a
         desc.dwHeight = 1200;
         cb(&desc, a4);
     }
+    // the resolution from the real registry (original gog behaviour)
+    DWORD width = 0;
+    DWORD height = 0;
     HKEY phkResult;
     LSTATUS iResult;
     iResult = RegOpenKeyExA(
             HKEY_CURRENT_USER,
             "Software\\Bullfrog Productions Ltd\\Dungeon Keeper II\\Configuration\\Video",
             0, 1u, &phkResult);
-    if (iResult != ERROR_SUCCESS) {
-        return DD_OK;
+    if (iResult == ERROR_SUCCESS) {
+        DWORD size;
+        size = 4;
+        iResult = RegQueryValueExA(phkResult, "Screen Width", NULL, 0, (LPBYTE) &width, (LPDWORD) &size);
+        if (iResult != ERROR_SUCCESS) width = 0;
+        size = 4;
+        iResult = RegQueryValueExA(phkResult, "Screen Height", NULL, 0, (LPBYTE) &height, (LPDWORD) &size);
+        if (iResult != ERROR_SUCCESS) height = 0;
+        RegCloseKey(phkResult);
     }
-    DWORD size;
-    size = 4;
-    DWORD width = 0;
-    iResult = RegQueryValueExA(phkResult, "Screen Width", NULL, 0, (LPBYTE) &width, (LPDWORD) &size);
-    if (iResult != ERROR_SUCCESS || width == 0)
-        return DD_OK;
-    size = 4;
-    DWORD height = 0;
-    iResult = RegQueryValueExA(phkResult, "Screen Height", NULL, 0, (LPBYTE) &height, (LPDWORD) &size);
-    if (iResult != ERROR_SUCCESS || height == 0)
-        return DD_OK;
-    if (width == 640 && height == 480) return DD_OK;
-    if (width == 800 && height == 600) return DD_OK;
-    if (width == 1024 && height == 768) return DD_OK;
+    std::vector<std::pair<uint32_t, uint32_t>> customModes;
+    if (width != 0 && height != 0) customModes.emplace_back(width, height);
+    // flame keeps the dk2 settings in flame/config.toml instead of the registry
+    // report the resolutions configured there too, so they do not have to be duplicated in the real registry
+    for (auto &mode : patch::screen_resolution::getRequestedResolutions()) customModes.push_back(mode);
+    // resolutions selectable in Options -> Graphics. the game collects the modes only once
+    for (auto &mode : patch::resolution_switch::getExtraResolutions()) customModes.push_back(mode);
+
+    std::vector<std::pair<uint32_t, uint32_t>> reported = {{640, 480}, {800, 600}, {1024, 768}};
     if (cfg::iHighRes) {
-        if (width == 1280 && height == 1024) return DD_OK;
-        if (width == 1600 && height == 1200) return DD_OK;
+        reported.emplace_back(1280, 1024);
+        reported.emplace_back(1600, 1200);
     }
-    desc.dwHeight = height;
-    desc.dwWidth = width;
-    cb(&desc, a4);
+    for (auto &mode : customModes) {
+        if (std::find(reported.begin(), reported.end(), mode) != reported.end()) continue;
+        reported.push_back(mode);
+        desc.dwWidth = mode.first;
+        desc.dwHeight = mode.second;
+        cb(&desc, a4);
+    }
     return DD_OK;
 }
 

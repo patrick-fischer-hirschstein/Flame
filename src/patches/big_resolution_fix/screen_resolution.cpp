@@ -109,3 +109,31 @@ void patch::screen_resolution::patchGameWindowResolution() {
     }
 }
 
+
+std::vector<std::pair<uint32_t, uint32_t>> patch::screen_resolution::getRequestedResolutions() {
+    std::vector<std::pair<uint32_t, uint32_t>> result;
+    if (!enabled) return result;
+    if (menuWidth && menuHeight) result.emplace_back(menuWidth, menuHeight);
+    if (gameWidth && gameHeight) result.emplace_back(gameWidth, gameHeight);
+    dk2::MyVideoSettings &settings = dk2::MyResources_instance.video_settings;
+    if (settings.display_width > 0 && settings.display_height > 0) {
+        result.emplace_back((uint32_t) settings.display_width, (uint32_t) settings.display_height);
+    }
+    return result;
+}
+
+bool patch::screen_resolution::getGameResolution(uint32_t &width, uint32_t &height) {
+    if (!enabled) return false;
+    if (!gameWidth || !gameHeight) return false;
+    width = gameWidth;
+    height = gameHeight;
+    return true;
+}
+
+void patch::screen_resolution::setGameResolution(uint32_t width, uint32_t height) {
+    if (!enabled) return;
+    gameWidth = width;
+    gameHeight = height;
+    std::string value = std::to_string(width) + "x" + std::to_string(height);
+    o_gameRes.set(value);
+}

@@ -35,9 +35,11 @@
 0043B220 int CBridge::updateCameraState(UpdateCameraStateArgs *)
 0043E0F0 MySurface *CBridge::loadPng(const char *)
 0043E320 void CBridge::sub_43E320(uint32_t, uint32_t, MyTerrainDataObj *, CEngineStaticMeshDataArrays *)
+00442140 int CBridge::idx_handler2_7E_cam(uint32_t *)
 00443610 void CBridge::sub_443610(int, uint32_t, MyMapElement *, MyTerrainDataObj *, CEngineStaticMeshDataArrays *)
 
 # CCamera
+00449A30 int CCamera::fun_449A30(uint8_t *)
 00449CA0 void CCamera::zoomRel_449CA0(Q12)
 
 # CMap
@@ -96,6 +98,7 @@
 005391F0 void __cdecl changeGui(int, int, CFrontEndComponent *)
 00543840 int __cdecl __onMapSelected(CButton *, int, CFrontEndComponent *)
 00545FC0 uint8_t __cdecl Button_addAiPlayer(int, int, CFrontEndComponent *)
+00553690 int __cdecl widthToFontId(uint32_t, uint32_t)
 005540B0 int *__cdecl loadArtToSurfaceEx(int *, MyDdSurfaceEx *, MyDir_CFileManager *, const char *, uint16_t)
 #00556650 LRESULT d_CWindowTest_proc(HWND, uint32_t, WPARAM, LPARAM)
 00557820 BOOL __cdecl ge_isDeviceSuitableForGame(int)
@@ -269,6 +272,7 @@
 0052FAF0 int __cdecl CFrontEndComponent_onKeyboardActionWithCtrl(int, int, uint32_t, CFrontEndComponent *)
 0052FF00 int CFrontEndComponent::draw2dGui()
 005329A0 char CFrontEndComponent::renderButtonsText_5329A0(int, uint8_t, RenderButtonTextInfo *, int)
+0054CC70 char CFrontEndComponent::renderButtonsText_15_0_4()
 005334C0 int CFrontEndComponent::draw2dGui_0()
 00533570 char CFrontEndComponent::bakeButton(int, uint8_t, int)
 005340F0 void CFrontEndComponent::showTitleScreen()

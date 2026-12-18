@@ -13,6 +13,7 @@
 #include "dk2_functions.h"
 #include "dk2_globals.h"
 #include "patches/logging.h"
+#include "patches/gui/main/options/resolution_switch.h"
 #include "weanetr_dll/MLDPlay.h"
 
 
@@ -318,10 +319,12 @@ int __cdecl dk2::CButton_handleLeftClick_changeMenu(uint32_t idx, int command, C
         case 29:
             comp->_tableTy = 1;
             comp->sub_54B060();
+            patch::resolution_switch::onGraphicsOptionsOpen(comp);
             comp->f30C1E = 0;
             break;
         case 30:
             comp->sub_54BB80();
+            patch::resolution_switch::onGraphicsOptionsApply(comp);
             comp->f30C1E = 0;
             break;
         case 32: {  // network -> ipx -> Create

@@ -6,6 +6,7 @@
 #include "dk2_functions.h"
 #include "dk2_globals.h"
 #include "patches/opengl/opengl_patch.h"
+#include "patches/big_resolution_fix/hires_camera.h"
 #include "dk2/engine/scene/MyDirectDraw_flags.h"
 #include "dk2/engine/scene/MyDirectDraw_engine.h"
 #include "dk2/utils/Vec3d.h"
@@ -215,7 +216,11 @@ int dk2::CPCEngineInterface::updateCameraState(UpdateCameraStateArgs *args) {
 
         state.v3f = interpVec - Vec3f { 0.f, 0.f, 1.f, };
         state.viewMat = interpMat;
-        state.ww240_viewRange = (double) MyWindow_instance.dwWidth / (fieldOfView + fieldOfView);
+        uint32_t fovWidth = MyWindow_instance.dwWidth;
+        if (patch::hires_camera::enabled) {  // Hor+ on screens wider than 4:3
+            fovWidth = patch::hires_camera::cinematicCameraWidth(MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+        }
+        state.ww240_viewRange = (double) fovWidth / (fieldOfView + fieldOfView);
 
         state.farPlane = interpZoom * 0.0020000001;
 
@@ -228,11 +233,17 @@ int dk2::CPCEngineInterface::updateCameraState(UpdateCameraStateArgs *args) {
 
         int try_level = 0;
 
-        Q12 fov = cam->fovD8E * Q12_encode(320);
+        Q12 focalBase = Q12_encode(320);
+        uint32_t distWidth = MyWindow_instance.dwWidth;
+        if (patch::hires_camera::enabled) {  // keep the picture of 1024x768 on high resolutions
+            focalBase.value = patch::hires_camera::gameCameraFocalBaseQ12(MyWindow_instance.dwHeight);
+            distWidth = patch::hires_camera::gameCameraDistWidth(MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+        }
+        Q12 fov = cam->fovD8E * focalBase;
 
         try_level = 2;
 
-        float aspect = 640.f / (float) MyWindow_instance.dwWidth;
+        float aspect = 640.f / (float) distWidth;
         Vec3f a2a { 0.0, 0.0, Q12_decode(cam->curZoomLevel) * aspect * -1.f };
 
         state.v3f = (transpose(cam->matrix) * a2a) + (Q12_decode(q12vec) * Vec3f{1.f, 1.f, -1.f});
