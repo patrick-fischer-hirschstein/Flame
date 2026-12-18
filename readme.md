@@ -1,5 +1,8 @@
 # Flame
 
+> **hires-4k branch:** this fork adds high resolution (4K), widescreen, extended zoom and
+> scroll speed options on top of Flame. See [HIRES.md](HIRES.md) for a description and installation steps.
+
 Flame modifies the Dungeon Keeper 2 code to fix the bugs found in both single and multiplayer.
 It works with the Disk, Steam and GOG versions of the game.
 
