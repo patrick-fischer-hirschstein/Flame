@@ -8,6 +8,7 @@
 #include <patches/logging.h>
 #include <patches/micro_patches.h>
 #include "patches/opengl/opengl_patch.h"
+#include "patches/gui/main/hires_menu.h"
 
 
 dk2::MySurface *__cdecl dk2::static_CBridge_loadPng(const char *name) {
@@ -37,6 +38,7 @@ int *dk2::MySurface_static_copy(int *pstatus, MySurface *dst, int x, int y, MySu
     if ((src->desc.isBytePerPixel == 0) != (g_confSurfDesc_bgra32.isBytePerPixel == 0)) return *pstatus = -1, pstatus;
     if (!src->lpSurface) return *pstatus = -1, pstatus;
     if (!dst->lpSurface) return *pstatus = -1, pstatus;
+    if (patch::hires_menu::scaledCopy(pstatus, dst, x, y, src, aabb, a7)) return pstatus;
 
     Size2i v12 {dst->size.w, dst->size.h};
     Pos2i v13 {0, 0};

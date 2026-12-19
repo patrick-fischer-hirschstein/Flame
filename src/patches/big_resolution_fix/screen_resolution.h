@@ -15,6 +15,8 @@ namespace patch::screen_resolution {
     void init();
 
     void patchMenuWindowResolution(uint32_t &width, uint32_t &height);
+    // flame:menu-res is set
+    bool hasMenuResolution();
     void patchGameWindowResolution();
 
     // resolutions flame is configured to use (flame:menu-res, flame:game-res, dk2 video settings)

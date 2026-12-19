@@ -553,6 +553,7 @@
 # MyNBitTexture
 005B3340 uint8_t *__cdecl MyNBitTexture_f14_renderIfInScreen(int, int, int, Bgraf)
 005B3490 int __cdecl MyNBitTexture_fC(AABB *, Bgraf)
+005B35B0 BOOL __cdecl MySurface_AABB_calc(AABB *)
 005B3710 void __cdecl MyNBitTexture_initWithSurf(MySurface *)
 005B37F0 void __cdecl MyNBitTexture_initWithSurfEx(MyDdSurfaceEx *)
 005C08E0 int MyNBitTexture::f8_5C08E0(AABB *, Bgraf)

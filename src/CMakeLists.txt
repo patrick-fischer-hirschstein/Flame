@@ -180,6 +180,7 @@ add_library(${TARGET} SHARED
         patches/big_resolution_fix/big_resolution_fix.cpp
         patches/big_resolution_fix/screen_resolution.cpp
         patches/big_resolution_fix/hires_camera.cpp
+        patches/big_resolution_fix/loading_screen.cpp
         patches/big_resolution_fix/hires_font.cpp
         patches/big_resolution_fix/extended_zoom.cpp
 
@@ -191,6 +192,7 @@ add_library(${TARGET} SHARED
         patches/gui/game/game_layout.cpp
         patches/gui/game/esc_options/btn_autosave.cpp
         patches/gui/game/hud_fixes.cpp
+        patches/gui/main/hires_menu.cpp
 
         patches/welcome_window/main/imgui_main_dx9.cpp
         patches/welcome_window/main/imgui_texture_dx9.cpp

@@ -9,6 +9,7 @@
 #include <dk2/world/map/MyMapElement.h>
 #include <dk2/world/nav/MyNavigationSystem.h>
 #include <patches/gui/game/esc_options/btn_autosave.h>
+#include "patches/big_resolution_fix/loading_screen.h"
 
 #include "dk2/engine/game_engine.h"
 #include "dk2_functions.h"
@@ -386,6 +387,31 @@ namespace dk2 {
         static_MyDdSurfaceEx_BltWait(&a1_pstatus, PrimarySurf, 0, 0, &self->loadingScreen_surf, NULL, 0);
     }
 
+    // a picture of another size, scaled to the 4:3 part in the middle of the screen
+    void showAndPaintScaled(dk2::CWorld *self, const char *path, uint32_t width, uint32_t height) {
+        int a1_pstatus;
+        unsigned __int16 ResourceExtensionFlags = getResourceExtensionFlags();
+        loadArtToSurfaceEx(
+            &a1_pstatus,
+            &self->loadingScreen_surf,
+            &MyResources_instance.frontEndFileMan,
+            path,
+            ResourceExtensionFlags);
+        if (a1_pstatus < 0) return;
+        self->loadingScreen_present = 1;
+        patch::loading_screen::setScaled(MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+        patch::loading_screen::View view = patch::loading_screen::getView();
+        RECT from {0, 0, (LONG) width, (LONG) height};
+        RECT to {view.x, view.y, view.x + view.width, view.y + view.height};
+        MyDdSurfaceEx *surfaces[] = {MyWindow_instance.getCurOffScreenSurf(), &g_primarySurf};
+        for (MyDdSurfaceEx *surf : surfaces) {
+            if (view.x > 0 || view.y > 0) {  // the picture does not cover the screen
+                MyDdSurfaceEx_fillWithColor(&a1_pstatus, surf, NULL, Bgraf{0, 0, 0, 0xFF, 0}, 0);
+            }
+            static_MyDdSurfaceEx_Blt(&a1_pstatus, surf, &to, &self->loadingScreen_surf, &from, 0);
+        }
+    }
+
 }
 
 void dk2::CWorld::showLoadingScreen() {
@@ -395,20 +421,31 @@ void dk2::CWorld::showLoadingScreen() {
         this->loadingScreen_present = 0;
         if (this->loadingScreen_present) return;
     }
-    char Buffer[260];
+    const char *format;
     if (MyResources_instance.playerCfg.kbLayoutId == 17) {
         if (MyResources_instance.gameCfg.useFe_playMode == 3) {
-            sprintf(Buffer, "LoadingScreen-Japanese\\M-LoadingScreen%dx%d", MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+            format = "LoadingScreen-Japanese\\M-LoadingScreen%dx%d";
         } else {
-            sprintf(Buffer, "LoadingScreen-Japanese\\LoadingScreen%dx%d", MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+            format = "LoadingScreen-Japanese\\LoadingScreen%dx%d";
         }
     } else {
         if (MyResources_instance.gameCfg.useFe_playMode == 3) {
-            sprintf(Buffer, "LoadingScreen\\M-LoadingScreen%dx%d", MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+            format = "LoadingScreen\\M-LoadingScreen%dx%d";
         } else {
-            sprintf(Buffer, "LoadingScreen\\LoadingScreen%dx%d", MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+            format = "LoadingScreen\\LoadingScreen%dx%d";
         }
     }
+    char Buffer[260];
+    sprintf(Buffer, format, MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
+    patch::loading_screen::setFullScreen(MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
     showAndPaint(this, Buffer);
+    // the game has pictures up to 1600x1200 only: show one of them scaled
+    uint32_t width, height;
+    for (int i = 0; !this->loadingScreen_present; ++i) {
+        if (!patch::loading_screen::pickPicture(
+                MyWindow_instance.dwWidth, MyWindow_instance.dwHeight, i, width, height)) break;
+        sprintf(Buffer, format, width, height);
+        showAndPaintScaled(this, Buffer, width, height);
+    }
 }
 

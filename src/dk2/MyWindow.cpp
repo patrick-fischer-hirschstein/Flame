@@ -1,6 +1,7 @@
 //
 // Created by DiaLight on 08.07.2024.
 //
+#include "patches/gui/main/hires_menu.h"
 #include "dk2/MyWindow.h"
 
 #include <patches/logging.h>
@@ -524,6 +525,7 @@ int dk2::MyWindow::getSurf_lock() {
 
     MyNBitTexture_initWithSurf(&this->surf_desc);
     this->surfLocked = 1;
+    patch::hires_menu::onScreenLock(this->surf_desc);
     return 1;
 }
 

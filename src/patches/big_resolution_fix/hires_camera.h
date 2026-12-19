@@ -19,7 +19,11 @@ namespace patch::hires_camera {
 
     // Game camera: focal length base in Q12 fixed point.
     // original: constant 320 (0x140000)
-    uint32_t gameCameraFocalBaseQ12(uint32_t screenHeight);
+    uint32_t gameCameraFocalBaseQ12(uint32_t screenWidth, uint32_t screenHeight);
+
+    // The front end (main menu) is running: the game camera fix does not apply to its hall, only
+    // wide screens are corrected
+    void setFrontEnd(bool frontEnd);
 
     // Cinematic camera (camera paths): screen width the horizontal field of view refers to.
     // original: real screen width

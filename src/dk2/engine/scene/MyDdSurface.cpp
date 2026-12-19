@@ -2,6 +2,7 @@
 // Created by DiaLight on 5/6/2026.
 //
 
+#include "patches/gui/main/hires_menu.h"
 #include "dk2/MyDdSurface.h"
 #include "dk2_functions.h"
 #include "dk2_globals.h"
@@ -190,6 +191,9 @@ int *__cdecl dk2::static_MyDdSurfaceEx_BltWait(
         srcRect.bottom = updated->size.h;
         lpSrcRect = &srcRect;
     }
+    // the main menu is drawn scaled
+    if (patch::hires_menu::scaledBlt(
+        pstatus, lpDstSurf, (int) dwX, (int) dwY, lpSrcSurf, (const long *) lpSrcRect, dwTrans)) return pstatus;
     // #define DDBLTFAST_SRCCOLORKEY                   0x00000001
     if ((dwTrans & 1) != 0) {
         int dwColorSpaceValue;

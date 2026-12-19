@@ -11,6 +11,8 @@
 #include <dk2/network/protocol/NetMessage_65.h>
 #include <patches/auto_network.h>
 #include <patches/big_resolution_fix/screen_resolution.h>
+#include <patches/gui/main/hires_menu.h>
+#include "patches/big_resolution_fix/loading_screen.h"
 #include <weanetr_dll/MLDPlay.h>
 #include "dk2/CListBox_ItemHeightCfg.h"
 #include "dk2/engine/game_engine.h"
@@ -98,6 +100,7 @@ dk2::CComponent *dk2::CFrontEndComponent::mainGuiLoop() {
         if (isAppExitStatusSet())
             this->release();
     }
+    patch::hires_menu::onFrontEndLeave();
     return this->f4_nextComponent;
 }
 
@@ -522,6 +525,7 @@ int dk2::CFrontEndComponent::launchGame() {
     uint32_t screenWidth = 640u;
     uint32_t screenHeight = 480u;
     patch::screen_resolution::patchMenuWindowResolution(screenWidth, screenHeight);
+    patch::hires_menu::patchMenuResolution(screenWidth, screenHeight);
     if (!MyWindow_instance.prepareScreenEx(
                screenWidth, screenHeight,
                MyResources_instance.video_settings.display_bitnes,
@@ -529,6 +533,7 @@ int dk2::CFrontEndComponent::launchGame() {
                this->isUseFe3d != 1,
                this->isUseFe3d == 1
                )) return 0;
+    patch::hires_menu::onFrontEndStart(this, screenWidth, screenHeight);
     this->pMyDdSurfaceEx = MyWindow_instance.getCurOffScreenSurf();
 
     int status;
@@ -570,6 +575,7 @@ int dk2::CFrontEndComponent::launchGame() {
     CWorld_instance.showLoadingScreen();
     CWorld_instance.releaseLoadingScreenSurface();
     RECT v16_rect{12, 435, 201, 473};
+    patch::loading_screen::mapRect(&v16_rect.left);
 
     if(patch::opengl_patch::enabled) {
         patch::opengl_patch::fillWithColor(*MyWindow_instance.getCurOffScreenSurf(), &v16_rect, Bgraf {0, 0, 0, 0, 0});
@@ -1112,10 +1118,12 @@ int dk2::CFrontEndComponent::draw2dGui_0() {
     if (MyWindow_instance.getSurf_lock() != 0) {
         MySurface surf;
         this->surf65_btnRenderOut = *surf.copySurfFrom(this->pMyDdSurfaceEx);
+        patch::hires_menu::applyGuiView(this->surf65_btnRenderOut);
         this->cgui_manager.doDraw2dGui(this);
         CWindow *GameWindowById = this->cgui_manager.findGameWindowById(47);
         if (this->usingIme == 1 && GameWindowById->f44_isCurrent == 1)
             CButton_sub_547C20(GameWindowById->f66_buttons, this);
+        patch::hires_menu::endGuiDraw();
         MyWindow_instance.getSurf_unlock();
     }
     return 1;

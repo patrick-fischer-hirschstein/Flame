@@ -100,6 +100,9 @@ void patch::screen_resolution::patchMenuWindowResolution(uint32_t &width, uint32
         height = menuHeight;
     }
 }
+bool patch::screen_resolution::hasMenuResolution() {
+    return enabled && menuWidth && menuHeight;
+}
 void patch::screen_resolution::patchGameWindowResolution() {
     if (!enabled) return;
     if (gameWidth && gameHeight) {

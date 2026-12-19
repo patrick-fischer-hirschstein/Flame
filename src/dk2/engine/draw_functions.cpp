@@ -28,6 +28,7 @@
 #include "dk2/engine/primitive/2d/CEngineSprite.h"
 #include "dk2/engine/primitive/2d/world/CEngineDynamicMesh.h"
 #include "patches/opengl/visual_value.h"
+#include "patches/big_resolution_fix/loading_screen.h"
 
 #include <sstream>
 
@@ -474,11 +475,13 @@ void __cdecl dk2::updateLoadingScreenProgress(int arg0, int a1_pstatus) {
         }
 
         if (MyWindow_instance.getSurf_lock()) {
+            // the screen, or the 4:3 part of it that shows a scaled loading screen
+            patch::loading_screen::View view = patch::loading_screen::getView();
             AABB a1;
-            a1.minX = 23 * MyWindow_instance.dwWidth / 640;
-            a1.minY = 445 * MyWindow_instance.dwHeight / 480;
-            a1.maxY = 457 * MyWindow_instance.dwHeight / 480;
-            a1.maxX = a1.minX + arg0 * (188 * MyWindow_instance.dwWidth / 640 - a1.minX) / 33;
+            a1.minX = view.x + 23 * view.width / 640;
+            a1.minY = view.y + 445 * view.height / 480;
+            a1.maxY = view.y + 457 * view.height / 480;
+            a1.maxX = a1.minX + arg0 * (view.x + 188 * view.width / 640 - a1.minX) / 33;
             Bgraf color;
             *(DWORD *) &color = 0xFFFF6E00;
             color.fill = 0;

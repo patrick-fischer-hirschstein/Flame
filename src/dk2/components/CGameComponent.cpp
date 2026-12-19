@@ -26,6 +26,7 @@
 #include "patches/protocol_dump.h"
 #include "dk2/engine/game_engine.h"
 #include "patches/opengl/opengl_patch.h"
+#include "patches/gui/main/hires_menu.h"
 
 #if __has_include(<dk2_research.h>)
 #include "dk2_research.h"
@@ -307,6 +308,8 @@ dk2::CComponent *dk2::CGameComponent::mainGuiLoop() {
         }
     }
     // hook::AFTER_GAME_LOOP
+    // the main menu with the 3d hall runs in this loop, CFrontEndComponent::mainGuiLoop is not used
+    if (gameCfg.useFe3d) patch::hires_menu::onFrontEndLeave();
     if (!gameCfg.useFe2d_unk1) {
         CCamera* pCamera = this->gameSession.pBridge->v_fD0_getCamera();
         Vec3i pos;

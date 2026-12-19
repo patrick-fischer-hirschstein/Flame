@@ -40,6 +40,7 @@ namespace {
     );
 
     constexpr uint32_t FocalBaseQ12 = 320 << 12;  // 0x140000
+    bool frontEndCamera = false;
 
     uint32_t refHeight() {
         if (!patch::hires_camera::enabled) return 0;
@@ -51,14 +52,25 @@ namespace {
 
 }
 
+void patch::hires_camera::setFrontEnd(bool frontEnd) { frontEndCamera = frontEnd; }
+
 uint32_t patch::hires_camera::gameCameraDistWidth(uint32_t screenWidth, uint32_t screenHeight) {
     uint32_t ref = refHeight();
+    if (frontEndCamera) return screenWidth;
     if (ref != 0 && screenHeight > ref) return (ref * 4 + 1) / 3;
     return screenWidth;
 }
 
-uint32_t patch::hires_camera::gameCameraFocalBaseQ12(uint32_t screenHeight) {
+uint32_t patch::hires_camera::gameCameraFocalBaseQ12(uint32_t screenWidth, uint32_t screenHeight) {
     uint32_t ref = refHeight();
+    if (frontEndCamera) {
+        // The front end scales the lens of its camera with screen width / 640 itself: the picture
+        // is the one of 640x480 at any 4:3 resolution. Wider screens keep the vertical view of
+        // 4:3 and show more of the hall to the sides
+        uint32_t width43 = (screenHeight * 4 + 1) / 3;
+        if (ref == 0 || screenWidth <= width43) return FocalBaseQ12;
+        return (uint32_t) (((uint64_t) FocalBaseQ12 * width43 + screenWidth / 2) / screenWidth);
+    }
     if (ref != 0 && screenHeight > ref) {
         return (uint32_t) (((uint64_t) FocalBaseQ12 * screenHeight + ref / 2) / ref);
     }

@@ -229,12 +229,53 @@ HRESULT FakeSurface::AddOverlayDirtyRect(LPRECT) {
     return DDERR_GENERIC;
 }
 
+namespace {
+
+    // The game plays its movies in the 640x480 pixels in the middle of the screen (MovieCtx,
+    // 005A9280). On a bigger screen the movie is scaled to the size of the screen instead.
+    //  rect640: dstRect in the 640x480 pixels of the movie
+    //  scaled: the place of it on the screen
+    // false: not a part of a movie on a bigger screen
+    bool scaleMovieRect(const DDSURFACEDESC2 &screen, const RECT *dstRect, RECT &rect640, RECT &scaled) {
+        LONG width = (LONG) screen.dwWidth;
+        LONG height = (LONG) screen.dwHeight;
+        if (dstRect == nullptr || width < 640 || height < 480 || (width == 640 && height == 480)) return false;
+        LONG offsetX = (width - 640) / 2;
+        LONG offsetY = (height - 480) / 2;
+        rect640 = {dstRect->left - offsetX, dstRect->top - offsetY, dstRect->right - offsetX, dstRect->bottom - offsetY};
+        if (rect640.left < 0 || rect640.top < 0 || rect640.right > 640 || rect640.bottom > 480) return false;
+        if (rect640.left >= rect640.right || rect640.top >= rect640.bottom) return false;
+        LONG viewWidth = width;
+        LONG viewHeight = height;
+        if (width * 480 >= height * 640) {
+            viewWidth = height * 640 / 480;
+        } else {
+            viewHeight = width * 480 / 640;
+        }
+        LONG viewX = (width - viewWidth) / 2;
+        LONG viewY = (height - viewHeight) / 2;
+        scaled = {
+            viewX + rect640.left * viewWidth / 640, viewY + rect640.top * viewHeight / 480,
+            viewX + rect640.right * viewWidth / 640, viewY + rect640.bottom * viewHeight / 480
+        };
+        return scaled.left < scaled.right && scaled.top < scaled.bottom;
+    }
+
+}
+
 HRESULT FakeSurface::Blt(LPRECT dstRect, LPDIRECTDRAWSURFACE2 srcSurf_, LPRECT srcRect, DWORD flags, LPDDBLTFX bitblt) {
     auto *srcSurf = (FakeSurface *) srcSurf_;
     HRESULT hr;
+    RECT rect640;
+    RECT scaled;
     if (!orig::pIDirectDrawSurface4_640x480 || !this->f84_isModSurf || !srcSurf) {
         IDirectDrawSurface4 *src = nullptr;
         if (srcSurf) src = srcSurf->f88_orig_surf;
+        bool isMovie = srcSurf != nullptr && srcSurf->f8_surfDesc.ddpfPixelFormat.dwFlags == 4;  // DDPF_FOURCC
+        if (this->f84_isModSurf && isMovie
+            && scaleMovieRect(this->f8_surfDesc, dstRect, rect640, scaled)) {
+            dstRect = &scaled;
+        }
         hr = this->f88_orig_surf->Blt(dstRect, src, srcRect, flags, bitblt);
         if (FAILED(hr)) return hr;
         if (this->f84_isModSurf) Fake_Redraw();
@@ -243,6 +284,20 @@ HRESULT FakeSurface::Blt(LPRECT dstRect, LPDIRECTDRAWSURFACE2 srcSurf_, LPRECT s
     if (srcSurf->f8_surfDesc.ddpfPixelFormat.dwFlags != 4) {
         hr = (HRESULT) srcSurf;
         if (FAILED(hr)) return hr;
+        if (this->f84_isModSurf) Fake_Redraw();
+        return hr;
+    }
+    if (scaleMovieRect(this->f8_surfDesc, dstRect, rect640, scaled)) {
+        hr = orig::pIDirectDrawSurface4_640x480->Blt(&rect640, srcSurf->f88_orig_surf, srcRect, flags, bitblt);
+        if (FAILED(hr)) {
+            gog_assert_failed_hr("FakeSurface::Blt:564", hr);
+            return hr;
+        }
+        hr = this->f88_orig_surf->Blt(&scaled, orig::pIDirectDrawSurface4_640x480, &rect640, 0x1000000, NULL);
+        if (FAILED(hr)) {
+            gog_assert_failed_hr("FakeSurface::Blt:567", hr);
+            return hr;
+        }
         if (this->f84_isModSurf) Fake_Redraw();
         return hr;
     }

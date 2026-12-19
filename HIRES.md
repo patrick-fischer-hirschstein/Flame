@@ -71,6 +71,36 @@ used for every following start.
 
 The graphics options that are reachable while a level is running are not extended.
 
+### Main menu in the game resolution
+
+The original main menu always runs in 640x480 and gets stretched to the screen, which makes it
+blurry and, on a wide screen, distorted. With `flame:hires:menu-fullres` (on by default) the main
+menu uses the resolution of the game instead:
+
+- The 3D hall is rendered in the full resolution and fills a wide screen. The field of view is
+  extended to the sides, the part that was visible in 4:3 stays in the middle.
+- The 2D layer (buttons, lists, sliders, dialogs) keeps its 640x480 layout and is drawn scaled into
+  the 4:3 part in the middle of the screen. Mouse positions are converted accordingly.
+- Text is not stretched. It is drawn again with a bigger font of the game (the fonts go up to
+  72 pixels), so it is sharp. If no font has the needed size, the next bigger one is drawn and
+  resized; only above 72 pixels (titles at 1440p and more) a font has to be enlarged. The glow of
+  the titles and of the hovered buttons is made from the sharp text. The fonts do not have exactly
+  the same proportions in every size: a text that would need one more line than at 640x480 is
+  drawn slightly smaller, so that the layout stays the same.
+- Pictures of the 2D layer (button frames, check boxes, map preview, briefing pictures, title
+  screen) only exist in their original size. They are resized with a bilinear filter.
+- Movies are scaled to the height of the screen and keep their 4:3 shape. Before, a menu resolution
+  above 640x480 stopped the game with an assertion of the DirectDraw replacement as soon as a
+  movie started.
+- The game has loading screen pictures for 400x300 up to 1600x1200 only, at every other resolution
+  the loading screen was black. Now the best fitting picture is shown scaled in the 4:3 part of the
+  screen, with the progress bar at its place.
+
+The mouse cursor keeps its size, as it does in the game.
+
+`flame:menu-res` still forces a menu resolution of its own (for example `-menu-res 640x480` for the
+original look). With `flame:hires:menu-fullres = false` the menu behaves like in Flame 1.7.0.
+
 ### Extended zoom
 
 The zoom limits of the game camera are widened from 16384..53248 to 8000..150000 at runtime. These
@@ -135,6 +165,8 @@ zoom-min = 8000
 zoom-max = 150000
 # additional resolutions in the graphics options of the main menu
 menu-resolutions = true
+# main menu in the resolution of the game: wide 3D hall, sharp text
+menu-fullres = true
 ```
 
 | Option | Default | Meaning |
@@ -147,6 +179,7 @@ menu-resolutions = true
 | `flame:hires:zoom-min` | `8000` | Closest zoom level. |
 | `flame:hires:zoom-max` | `150000` | Farthest zoom level. |
 | `flame:hires:menu-resolutions` | `true` | Extended resolution list in the main menu. |
+| `flame:hires:menu-fullres` | `true` | Main menu in the game resolution instead of 640x480, see above. Ignored if `flame:menu-res` is set. |
 
 ## Building
 
@@ -159,8 +192,15 @@ built in the Release configuration with MSVC 19.44 running under Wine on Linux.
 Tested with the GOG version 1.7 on Linux under Wine at 3840x2160, 1920x1080 and 1024x768: main menu,
 resolution switch, first campaign level, in-game options menus, zoom range and scrolling.
 
-Not tested: Windows, the Steam and disc versions, multiplayer, long play sessions and desktops with
-a 4:3 aspect ratio.
+The main menu in the game resolution was tested at 3840x2160, 2560x1440, 1920x1080, 1280x1024 and
+1024x768 (1920x1080 also with 16 bit colors): the sub menus for skirmish, loading, graphics and
+control options, high scores, My Pet Dungeon, the multiplayer service list and the mission
+briefing, the intro movies, the loading screen, a skirmish started from the menu and the way back
+to the menu.
+
+Not tested: Windows, the Steam and disc versions, multiplayer (also its lobby in the main menu),
+text input fields of the main menu, languages other than German, long play sessions and desktops
+with a 4:3 aspect ratio.
 
 ## Credits
 

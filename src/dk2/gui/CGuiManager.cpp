@@ -2,6 +2,7 @@
 // Created by DiaLight on 3/29/2025.
 //
 
+#include "patches/gui/main/hires_menu.h"
 #include <dk2_functions.h>
 #include <dk2_globals.h>
 #include <dk2/dk2_memory.h>
@@ -85,6 +86,7 @@ void dk2::createPanelButtons(
 int dk2::CGuiManager::createElements(WindowCfg **ppCurWinCfg, CDefaultPlayerInterface *a3_defPlayerI) {
     this->width = MyWindow_instance.dwWidth;
     this->height = MyWindow_instance.dwHeight;
+    patch::hires_menu::patchGuiSize(this, this->width, this->height);
     this->pWindow_first = &this->windowListEnd;
     this->pbtn_A0 = NULL;
     this->f24 = 0;

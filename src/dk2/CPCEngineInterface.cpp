@@ -236,7 +236,7 @@ int dk2::CPCEngineInterface::updateCameraState(UpdateCameraStateArgs *args) {
         Q12 focalBase = Q12_encode(320);
         uint32_t distWidth = MyWindow_instance.dwWidth;
         if (patch::hires_camera::enabled) {  // keep the picture of 1024x768 on high resolutions
-            focalBase.value = patch::hires_camera::gameCameraFocalBaseQ12(MyWindow_instance.dwHeight);
+            focalBase.value = patch::hires_camera::gameCameraFocalBaseQ12(MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
             distWidth = patch::hires_camera::gameCameraDistWidth(MyWindow_instance.dwWidth, MyWindow_instance.dwHeight);
         }
         Q12 fov = cam->fovD8E * focalBase;

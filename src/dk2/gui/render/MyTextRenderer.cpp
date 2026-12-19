@@ -30,6 +30,7 @@
 #include "dk2_functions.h"
 #include "dk2_globals.h"
 #include "patches/opengl/opengl_patch.h"
+#include "patches/gui/main/hires_menu.h"
 
 
 int *dk2::MyTextRenderer::renderText(
@@ -38,6 +39,8 @@ int *dk2::MyTextRenderer::renderText(
         BYTE *btnStr,
         FontObj *a5obj,
         AABB *a6) {
+    // the 2d layer of the main menu is drawn scaled
+    if (patch::hires_menu::renderScaledText(this, pstatus, textAabb, btnStr, a5obj, a6)) return pstatus;
 
     FontObjWr *p_f4_fontObjWr = &this->fontObjWr;
     Pos2i a4;
