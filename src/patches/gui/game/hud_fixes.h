@@ -20,7 +20,16 @@ namespace patch::hud_fixes {
 
     // redirects the titles of the ingame menus to a render function
     // that moves them out of the heart button on wide screens
+    // and gives the rows of the ingame options menus more room
     void patchGameLayout(dk2::WindowCfg **windows);
+
+    // the screen is wider than 4:3: lengths that the game takes with the x scale are too long
+    bool isWideScreen(uint32_t screenWidth, uint32_t screenHeight);
+
+    // pixels to move the icon of a menu entry down, so that its upper edge is in a line with
+    // the capital letters of the entry. 0 for entries of one line
+    // boxHeight: height of the text line of the entry in pixels
+    int menuIconOffsetY(int boxHeight);
 
     // called when the ingame GUI is created for a level
     void onGameGuiInit(uint32_t screenWidth, uint32_t screenHeight);

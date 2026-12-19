@@ -27,6 +27,8 @@
 
 # CButton
 00414750 void __cdecl CButton_render_414750(CButton *, int)
+00414850 void __cdecl sub_414850(CButton *, int)
+0042B7C0 void __cdecl sub_42B7C0(CButton *, int)
 0041A2D0 void __cdecl CButton_handleLeftClick_41A2D0(int, int, CDefaultPlayerInterface *)
 0042A160 int __cdecl CButton_render_42A160(CButton *, CDefaultPlayerInterface *)
 00528570 AABB *CButton::getScreenAABB(AABB *)

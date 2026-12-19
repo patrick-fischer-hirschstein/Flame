@@ -17,6 +17,11 @@
 // right of the center and clicks are mapped with the wrong center.
 // The list of the key bindings has its columns at fixed pixel positions that fit the font of
 // 640x480. With bigger fonts the key names are printed over the action names.
+// The sliders of the ingame options are drawn with the height of the x scale, their knob with
+// the y scale: wider than 4:3 the knob fills only the upper part of the bar, the bar reaches
+// into the next line and its right end is drawn over the arrow.
+// The entries of the ingame options sit on a grid of 80 units with 8 units between a slider and
+// the name of the next option.
 //
 // see dk2/gui/hud_numbers.cpp
 //
@@ -44,7 +49,10 @@ namespace {
         "- titles of the ingame menus are not covered by the heart button on wide screens\n"
         "- columns of the key bindings list follow the font size\n"
         "- no black gap between the minimap and the bottom panel on wide screens\n"
-        "- the minimap stays inside of its frame on wide screens\n",
+        "- the minimap stays inside of its frame on wide screens\n"
+        "- mana and gold are right aligned in one line, mana income and upkeep stand left of the mana\n"
+        "- sliders of the options keep their proportions on wide screens, the knob fills the bar\n"
+        "- more room between the entries of the options menus, icons in a line with the text\n",
         true
     );
 
@@ -58,6 +66,8 @@ namespace {
 
     // the heart button is 128 HUD units wide. its height in pixels follows the screen width
     constexpr int Title_Shift = 128;
+    // upper edge of the capital letters in percent of the font size
+    constexpr int Icon_CapTop = 23;
 
     void __cdecl renderMenuTitle(dk2::CButton *btn, dk2::CDefaultPlayerInterface *plif) {
         int shift = 0;
@@ -80,16 +90,95 @@ namespace {
             && cfg.btn_arg1 == 1 && cfg.y == 0 && cfg.leftClickHandler == nullptr;
     }
 
+    // Ingame options menus in HUD units: the title is at y = 0, the entries start at 160 on a
+    // grid of 80, the line with "continue" and "back" is at 1100. An entry is a name with an
+    // icon, some have a value or a slider in the lines below.
+    constexpr int Rows_Top = 160;
+    constexpr int Rows_Bottom = 1100;
+    constexpr int Rows_Line = 80;
+    constexpr int Rows_Lift = 16;  // the first entry moves up
+    constexpr int Rows_Extra = 12;  // added between two entries
+    constexpr int Rows_BottomShift = 48;  // the last line moves down
+    constexpr int Rows_ValueMaxX = 240;  // a value starts at most this far right of its name
+
+    // an entry that has a second line is drawn with its icon in a line with the capital letters
+    bool iconOfTwoLines = false;
+    uint32_t entryFontSize = 14;  // font of the entry names for the current screen
+
+    int __cdecl renderTwoLineEntry(dk2::CButton *btn, dk2::CDefaultPlayerInterface *plif) {
+        iconOfTwoLines = true;
+        int result = dk2::CButton_render_428A30(btn, plif);
+        iconOfTwoLines = false;
+        return result;
+    }
+
+    bool isEntryName(const dk2::ButtonCfg &cfg) {
+        if (cfg.btn_arg1 != 0 || cfg.y < Rows_Top || cfg.y >= Rows_Bottom) return false;
+        return cfg.renderFun == (void *) &dk2::CButton_render_428A30
+            || cfg.renderFun == (void *) &dk2::CButton_render_428C30
+            || cfg.renderFun == (void *) &dk2::CButton_render_428C60;
+    }
+
+    bool hasSecondLine(const dk2::ButtonCfg *buttons, const dk2::ButtonCfg &name) {
+        for (const dk2::ButtonCfg *cfg = buttons; cfg->idx != 0xFFFFFFFF; ++cfg) {
+            if (cfg->y != name.y + Rows_Line) continue;
+            if (cfg->x > name.x && cfg->x - name.x <= Rows_ValueMaxX) return true;
+        }
+        return false;
+    }
+
+    // more room between the entries of an options menu
+    void spreadMenuRows(dk2::ButtonCfg *buttons) {
+        int16_t starts[16];
+        int count = 0;
+        for (dk2::ButtonCfg *cfg = buttons; cfg->idx != 0xFFFFFFFF; ++cfg) {
+            if (!isEntryName(*cfg)) continue;
+            // p_idxLow is the icon of the entry
+            if (cfg->renderFun == (void *) &dk2::CButton_render_428A30 && cfg->p_idxLow != 0 && hasSecondLine(buttons, *cfg)) {
+                cfg->renderFun = (void *) &renderTwoLineEntry;
+            }
+            bool known = false;
+            for (int i = 0; i < count; ++i) known = known || starts[i] == cfg->y;
+            if (!known && count < 16) starts[count++] = cfg->y;
+        }
+        for (dk2::ButtonCfg *cfg = buttons; cfg->idx != 0xFFFFFFFF; ++cfg) {
+            if (cfg->y == Rows_Bottom) {
+                cfg->y += Rows_BottomShift;
+                continue;
+            }
+            if (cfg->y < Rows_Top || cfg->y > Rows_Bottom) continue;
+            int entry = -1;  // entries above this line
+            for (int i = 0; i < count; ++i) {
+                if (starts[i] <= cfg->y) ++entry;
+            }
+            if (entry < 0) continue;
+            cfg->y += (int16_t) (entry * Rows_Extra - Rows_Lift);
+        }
+    }
+
 }
 
 void patch::hud_fixes::patchGameLayout(dk2::WindowCfg **windows) {
+    bool spread = isEnabled();
     for (dk2::WindowCfg **it = windows; (*it)->idx != -1; ++it) {
         dk2::ButtonCfg *buttons = (*it)->pButtonCfg_list;
         if (buttons == nullptr) continue;
+        bool isMenu = false;
         for (dk2::ButtonCfg *cfg = buttons; cfg->idx != 0xFFFFFFFF; ++cfg) {
-            if (isMenuTitle(*cfg)) cfg->renderFun = (void *) &renderMenuTitle;
+            if (!isMenuTitle(*cfg)) continue;
+            cfg->renderFun = (void *) &renderMenuTitle;
+            isMenu = true;
         }
+        if (isMenu && spread) spreadMenuRows(buttons);
     }
+}
+
+int patch::hud_fixes::menuIconOffsetY(int boxHeight) {
+    if (!iconOfTwoLines || !isEnabled()) return 0;
+    // the name is centered in its line. the capital letters start below the upper fifth of the font
+    int font = (int) entryFontSize;
+    int offset = (boxHeight - font) / 2 + font * Icon_CapTop / 100;
+    return offset > 0 ? offset : 0;
 }
 
 namespace {
@@ -122,6 +211,7 @@ namespace {
         {0x0042AD40, {0x68}, 1, 300},
     };
     constexpr uint32_t SmallFont_BaseSize = 10;
+    constexpr uint32_t EntryFont_BaseSize = 14;
 
     // The minimap in HUD units: its frame starts at x = 20 and is a square scaled with the
     // screen height. Everything inside has to be measured from there with the y scale.
@@ -151,7 +241,7 @@ namespace {
     };
 
     bool isWiderThan4to3(uint32_t width, uint32_t height) {
-        return width * 3 > height * 4;
+        return patch::hud_fixes::isWideScreen(width, height);
     }
 
     // length in x units that gives on screen the same pixels as <units> with the y scale
@@ -167,7 +257,12 @@ namespace {
 
 }
 
+bool patch::hud_fixes::isWideScreen(uint32_t screenWidth, uint32_t screenHeight) {
+    return screenWidth * 3 > screenHeight * 4;
+}
+
 void patch::hud_fixes::onIngameFontSelected(uint32_t baseSize, uint32_t size) {
+    if (baseSize == EntryFont_BaseSize) entryFontSize = size;
     if (baseSize != SmallFont_BaseSize) return;
     if (!isEnabled() || size < SmallFont_BaseSize) size = SmallFont_BaseSize;
     for (const auto &column : listColumns) {

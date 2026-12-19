@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <intrin.h>
 #include "dk2/CBridge.h"
 #include "dk2/CCamera.h"
 #include "dk2/CDefaultPlayerInterface.h"
@@ -12,6 +13,7 @@
 #include "dk2/MyGameSession.h"
 #include "dk2/MyWindow.h"
 #include "dk2/button/CButton.h"
+#include "dk2/button/CHorizontalSlider.h"
 #include "dk2/engine/CWorldEntry.h"
 #include "dk2/entities/CPlayer.h"
 #include "dk2/utils/AABB.h"
@@ -32,14 +34,43 @@ namespace {
     constexpr int Sprite_PanelStone = 71;
     constexpr int Sprite_Minus = 106;
     constexpr int Sprite_SmallPlus = 214;  // of the tiny font of the mana income
+    constexpr int Sprite_SliderLeft = 12;
+    constexpr int Sprite_SliderRight = 13;
+    constexpr int Sprite_SliderBar = 14;
+    constexpr int Sprite_SliderKnob = 15;
 
     // mana box in HUD units: inner edges, lines of the counter and of income/upkeep
     constexpr int Mana_Left = 180;
     constexpr int Mana_Right = 452;
     constexpr int Mana_Y = 0x20;
+    constexpr int Mana_Digits = 7;  // the counters of mana and gold are laid out for 7 digits
+    // income and upkeep below the counter, if the box has no room for them next to it
     constexpr int Mana_Y_TwoLines = 22;
     constexpr int Rate_Y = 73;
     constexpr int Rate_Size = 34;
+    // income above upkeep left of the counter
+    constexpr int Rate_MinSize = 22;
+    constexpr int Rate_Gap = 8;  // between the rates and the counter
+    constexpr int Rate_LineGap = 8;  // between income and upkeep
+    constexpr int Rate_MinRoom = 320;  // width of the box that is needed for this layout, in y units
+    constexpr int Rate_ManaDigits = 5;  // the rates keep their size up to this many digits of mana
+    constexpr int Rate_Chars = 4;  // and up to this many characters of their own
+    // without the rates on its lower border a counter stands too high in its box
+    constexpr int Counter_Drop = 11;
+
+    // the gold counter of the top panel is drawn from here
+    constexpr uintptr_t Gold_ReturnAddress = 0x00414E0E;
+    // the game puts the gold a bit further left in its box than the mana, and lower
+    constexpr int Gold_ShiftX = 8;
+
+    // slider of the ingame options in HUD units
+    constexpr int Slider_Arrow = 0x40;
+    constexpr Size2i Slider_KnobInset{8, 0x1C};  // taken from its width, its height
+    constexpr Size2i Slider_KnobPos{4, 0x10};
+    // inside of the bar in 128th of its height: upper and lower edge
+    constexpr int Slider_InsideTop = 25;
+    constexpr int Slider_InsideBottom = 96;
+    constexpr int Icon_Size = 0x60;
 
     // digit cell in HUD units: sprite size and distance to the next digit
     constexpr Size2i Digit_Normal{0x30, 0x28};
@@ -61,7 +92,7 @@ namespace {
         }
         CRenderInfo &info() { return *(CRenderInfo *) buf; }
 
-        void draw(CWorldEntry *sprite, int x, int y, int width, int height, int layer, const uint32_t *color) {
+        void draw(CWorldEntry *sprite, int x, int y, int width, int height, int layer, const uint32_t *color, uint8_t flags = 0) {
             CRenderInfo &ri = info();
             ri.fun_4B37D0(sprite, 0, 0, 1);
             ri._widthScale = width;
@@ -69,9 +100,12 @@ namespace {
             ri.f14 = 0;
             ri.f18 = 0;
             if (color != nullptr) memcpy(&ri.r48, color, 4);
+            ri.f4C |= flags;
             plif->pGameSession->pBridge->v_f5C_create2DMeshAt(x, y, layer, &ri);
         }
     };
+
+    constexpr uint32_t White = 0xFFFFFFFF;
 
     CWorldEntry *digitSprites(CDefaultPlayerInterface *plif) {
         if ((int) plif->cgui_manager.width < 640) return (CWorldEntry *) plif->f12C6;
@@ -95,6 +129,43 @@ namespace {
     int unitsToX(CDefaultPlayerInterface *plif, int units) { return units * (int) plif->cgui_manager.width / 2560; }
     int unitsToY(CDefaultPlayerInterface *plif, int units) { return units * (int) plif->cgui_manager.height / 1920; }
 
+    // the mana box has room for income and upkeep left of the counter:
+    // mana and gold stand in one line in the middle of their boxes
+    bool ratesLeftOfMana(CDefaultPlayerInterface *plif) {
+        if (!patch::hud_fixes::isEnabled()) return false;
+        int width = (int) plif->cgui_manager.width;
+        int height = (int) plif->cgui_manager.height;
+        if (width <= 600) return false;  // the game shows no rates
+        return (unitsToX(plif, Mana_Right) - unitsToX(plif, Mana_Left)) * 1920 >= Rate_MinRoom * height;
+    }
+
+    // the HUD fixes are on and the screen is wider than 4:3
+    bool fixWideScreen(CDefaultPlayerInterface *plif) {
+        return patch::hud_fixes::isEnabled()
+            && patch::hud_fixes::isWideScreen(plif->cgui_manager.width, plif->cgui_manager.height);
+    }
+
+    // slider of the ingame options in pixels
+    struct SliderLayout {
+        AABB area;
+        int slot;  // room of an arrow at both ends of the area
+        int arrow;  // size of an arrow
+        int height;  // of the bar
+
+        SliderLayout(CButton *btn, CDefaultPlayerInterface *plif) {
+            AABB tmp;
+            area = *btn->getScreenAABB(&tmp);
+            area = *plif->cgui_manager.scaleAabb_2560_1920(&tmp, &area);
+            slot = unitsToX(plif, Slider_Arrow);
+            // the original draws arrows and bar as high as an arrow is wide
+            arrow = slot;
+            if (fixWideScreen(plif)) arrow = unitsToY(plif, Slider_Arrow);
+            height = arrow;
+        }
+        int leftArrowX() const { return area.minX + slot - arrow; }
+        int rightArrowX() const { return area.maxX - slot; }
+    };
+
 }
 
 // counter of the HUD: mana, gold, creatures, slider limits, ...
@@ -113,8 +184,71 @@ void dk2::CDefaultPlayerInterface::sub_415650(int value, int x, int y, uint32_t 
         int maxSize = unitsToY(this, cell.w);
         if (size > maxSize) size = maxSize;
     }
+    if (patch::hud_fixes::isEnabled() && alignRight && (uintptr_t) _ReturnAddress() == Gold_ReturnAddress) {
+        // the box of the gold is stretched with the screen width, the digits are not:
+        // keep the counter at the right edge of the box, in a line with the mana
+        x += unitsToX(this, minDigits * cell.h + Gold_ShiftX) - minDigits * advance;
+        if (ratesLeftOfMana(this)) y = unitsToY(this, Mana_Y + Counter_Drop);
+    }
     if (alignRight && length < minDigits) x += (minDigits - length) * advance;
     drawDigits(this, text, x, y, size, advance, color);
+}
+
+// slider of the ingame options: arrows, bar and knob
+void __cdecl dk2::sub_414850(CButton *btn, int a2_plif) {
+    auto *plif = (CDefaultPlayerInterface *) a2_plif;
+    if (btn->f5D_isVisible != 1) return;
+    bool fixed = fixWideScreen(plif);
+    SliderLayout slider(btn, plif);
+    const AABB &area = slider.area;
+
+    SpriteDrawer drawer(plif);
+    // the original takes the width of both arrows from the bar with the y scale:
+    // on a wide screen the bar ends inside of the right arrow
+    int barWidth = area.maxX - area.minX - (fixed ? 2 * slider.slot : unitsToY(plif, 2 * Slider_Arrow));
+    drawer.draw(&plif->arr277[Sprite_SliderLeft], fixed ? slider.leftArrowX() : area.minX, area.minY,
+                slider.arrow, slider.height, 3, &White);
+    drawer.draw(&plif->arr277[Sprite_SliderBar], area.minX + slider.slot, area.minY,
+                barWidth, slider.height, 3, &White);
+    drawer.draw(&plif->arr277[Sprite_SliderRight], slider.rightArrowX(), area.minY,
+                slider.arrow, slider.height, 3, &White);
+
+    // the knob is placed with the y scale. it fills the bar, if the bar has the height of the y scale too
+    AABB tmp;
+    AABB knob = *(AABB *) ((CHorizontalSlider *) btn)->v_fun_52A240((uint32_t *) &tmp);
+    knob = *plif->cgui_manager.scaleAabb_2560_1920(&tmp, &knob);
+    Size2i insetUnits = Slider_KnobInset, inset;
+    plif->cgui_manager.scaleSize(&inset, &insetUnits);
+    Size2i posUnits = Slider_KnobPos, pos;
+    plif->cgui_manager.scaleSize(&pos, &posUnits);
+    int knobY = knob.minY + pos.h;
+    int knobHeight = inset.h;
+    if (patch::hud_fixes::isEnabled()) {
+        // the original knob is lower than the inside of the bar. fill it to the pixel
+        int top = (slider.height * Slider_InsideTop + 64) / 128;
+        int bottom = (slider.height * Slider_InsideBottom + 64) / 128;
+        knobY = area.minY + top;
+        knobHeight = bottom - top;
+    }
+    drawer.draw(&plif->arr277[Sprite_SliderKnob], knob.minX + pos.w, knobY,
+                knob.maxX - knob.minX - inset.w, knobHeight, 2, &White);
+}
+
+// icon of an entry of the ingame menus
+void __cdecl dk2::sub_42B7C0(CButton *btn, int a2_plif) {
+    auto *plif = (CDefaultPlayerInterface *) a2_plif;
+    AABB tmp;
+    AABB line = *btn->getScreenAABB(&tmp);
+    AABB icon{line.minX, line.minY, line.minX + Icon_Size, line.minY + Icon_Size};
+    icon = *plif->cgui_manager.scaleAabb_2560_1920(&tmp, &icon);
+    if (btn->f5D_isVisible != 1) return;
+    line = *plif->cgui_manager.scaleAabb_2560_1920(&tmp, &line);
+
+    bool highlight = btn->f45_containsCursor != 0 && btn->f34_idxHigh != 0;
+    int y = icon.minY + patch::hud_fixes::menuIconOffsetY(line.maxY - line.minY);
+    SpriteDrawer drawer(plif);
+    drawer.draw(&plif->arr277[(uintptr_t) btn->f30_arg], icon.minX, y,
+                icon.maxX - icon.minX, icon.maxY - icon.minY, 6, &White, highlight ? 8 : 0);
 }
 
 // horizontal slider of the ingame options: slider and its limits left and right of it
@@ -123,22 +257,30 @@ void __cdecl dk2::CButton_render_414750(CButton *btn, int a2_plif) {
     sub_414850(btn, a2_plif);
     if (btn->f5D_isVisible != 1) return;
 
-    AABB tmp;
-    AABB area = *btn->getScreenAABB(&tmp);
-    area = *plif->cgui_manager.scaleAabb_2560_1920(&tmp, &area);
+    SliderLayout slider(btn, plif);
+    const AABB &area = slider.area;
 
-    int minOffset = 33;
+    int minX = area.minX - 33;
+    int maxX = area.maxX + 3;
+    int y = area.minY;
     if (patch::hud_fixes::isEnabled()) {
         // room for 3 digits. the original offset fits only at 640x480
         int advance = unitsToY(plif, Digit_Normal.h);
         int needed = advance * 3 + advance / 2;
-        if (needed > minOffset) minOffset = needed;
+        if (needed > 33) minX = area.minX - needed;
+        if (fixWideScreen(plif)) {
+            // the arrows are smaller and stand at the bar: keep the limits next to them, in the middle of the bar
+            int shift = slider.slot - slider.arrow;
+            minX += shift;
+            maxX -= shift;
+            y += (slider.height - unitsToY(plif, Digit_Normal.w)) / 2;
+        }
     }
     uint32_t color = 0xFFFFFFFF;
     int minValue = (int) btn->f2C_textId;
     int maxValue = (int) (uintptr_t) btn->f30_arg;
-    plif->sub_415650(minValue, area.minX - minOffset, area.minY, &color, 1, 3, 0);
-    plif->sub_415650(maxValue, area.maxX + 3, area.minY, &color, 0, 0, 0);
+    plif->sub_415650(minValue, minX, y, &color, 1, 3, 0);
+    plif->sub_415650(maxValue, maxX, y, &color, 0, 0, 0);
 }
 
 // mana box of the top panel
@@ -193,18 +335,50 @@ void dk2::CDefaultPlayerInterface::fun_422BC0(CDefaultPlayerInterface *plif) {
             int left = unitsToX(plif, Mana_Left);
             int right = unitsToX(plif, Mana_Right);
             int advance = unitsToY(plif, Digit_Normal.h);
-            int manaY = unitsToY(plif, showRates ? Mana_Y_TwoLines : Mana_Y);
-            plif->sub_415650(player->mana, right - 7 * advance, manaY, &manaColor, 1, 7, 0);
+            int unitY = (int) this->cgui_manager.height;  // pixels * 1920 of a y unit
+            // a wide box has room for the rates left of the counter: the counter stays in the line of the gold
+            bool ratesLeft = ratesLeftOfMana(plif);
+            int manaY = unitsToY(plif, ratesLeft ? Mana_Y + Counter_Drop : showRates ? Mana_Y_TwoLines : Mana_Y);
+            plif->sub_415650(player->mana, right - Mana_Digits * advance, manaY, &manaColor, 1, Mana_Digits, 0);
 
             if (showRates) {
-                // second line: income left, upkeep right, with the digits of the mana counter in small
-                int size = unitsToY(plif, Rate_Size);
-                int rateAdvance = unitsToY(plif, Rate_Size * Digit_Normal.h / Digit_Normal.w);
-                int y = unitsToY(plif, Rate_Y);
-                char text[36];
-
+                // income and upkeep with the digits of the mana counter in small
+                char incomeText[36];
+                char upkeepText[36];
                 int income = player->fun_4C1770();
-                int x = left;
+                int upkeep = player->sub_4C17A0();
+                _itoa(income, incomeText, 10);
+                upkeepText[0] = '-';
+                _itoa(upkeep < 0 ? -upkeep : upkeep, upkeepText + 1, 10);
+                int incomeChars = (int) strlen(incomeText) + (income >= 0 ? 1 : 0);
+                int upkeepChars = (int) strlen(upkeepText);
+
+                int sizeUnits = Rate_Size;
+                int incomeX = left;
+                int incomeY = Rate_Y;
+                int upkeepY = Rate_Y;
+                bool upkeepLeft = false;
+                if (ratesLeft) {
+                    // income above upkeep, both left aligned. long numbers get smaller digits to stay off the counter
+                    char manaText[36];
+                    _itoa(player->mana, manaText, 10);
+                    int manaDigits = (int) strlen(manaText);
+                    if (manaDigits < Rate_ManaDigits) manaDigits = Rate_ManaDigits;
+                    int chars = incomeChars > upkeepChars ? incomeChars : upkeepChars;
+                    if (chars < Rate_Chars) chars = Rate_Chars;
+                    int room = (right - left) * 1920 / unitY - manaDigits * Digit_Normal.h - Rate_Gap;
+                    int fit = room * Digit_Normal.w / (chars * Digit_Normal.h);
+                    if (fit < sizeUnits) sizeUnits = fit < Rate_MinSize ? Rate_MinSize : fit;
+                    int middle = Mana_Y + Counter_Drop + Digit_Normal.w / 2;
+                    incomeY = middle - sizeUnits - Rate_LineGap / 2;
+                    upkeepY = middle + Rate_LineGap / 2;
+                    upkeepLeft = true;
+                }
+                int size = unitsToY(plif, sizeUnits);
+                int rateAdvance = unitsToY(plif, sizeUnits * Digit_Normal.h / Digit_Normal.w);
+
+                int x = incomeX;
+                int y = unitsToY(plif, incomeY);
                 if (income >= 0) {
                     SpriteDrawer drawer(plif);
                     // the plus exists only in the tiny font: its glyph is the upper left third of the sprite
@@ -214,14 +388,10 @@ void dk2::CDefaultPlayerInterface::fun_422BC0(CDefaultPlayerInterface *plif) {
                                 plusSize, plusSize, 2, &incomeColor);
                     x += rateAdvance;
                 }
-                _itoa(income, text, 10);
-                drawDigits(plif, text, x, y, size, rateAdvance, &incomeColor);
+                drawDigits(plif, incomeText, x, y, size, rateAdvance, &incomeColor);
 
-                int upkeep = player->sub_4C17A0();
-                text[0] = '-';
-                _itoa(upkeep < 0 ? -upkeep : upkeep, text + 1, 10);
-                int width = (int) strlen(text) * rateAdvance;
-                drawDigits(plif, text, right - width, y, size, rateAdvance, &upkeepColor);
+                x = upkeepLeft ? left : right - upkeepChars * rateAdvance;
+                drawDigits(plif, upkeepText, x, unitsToY(plif, upkeepY), size, rateAdvance, &upkeepColor);
             }
         }
     }
