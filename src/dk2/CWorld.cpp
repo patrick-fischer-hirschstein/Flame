@@ -403,13 +403,15 @@ namespace dk2 {
         patch::loading_screen::View view = patch::loading_screen::getView();
         RECT from {0, 0, (LONG) width, (LONG) height};
         RECT to {view.x, view.y, view.x + view.width, view.y + view.height};
-        MyDdSurfaceEx *surfaces[] = {MyWindow_instance.getCurOffScreenSurf(), &g_primarySurf};
-        for (MyDdSurfaceEx *surf : surfaces) {
-            if (view.x > 0 || view.y > 0) {  // the picture does not cover the screen
-                MyDdSurfaceEx_fillWithColor(&a1_pstatus, surf, NULL, Bgraf{0, 0, 0, 0xFF, 0}, 0);
-            }
-            static_MyDdSurfaceEx_Blt(&a1_pstatus, surf, &to, &self->loadingScreen_surf, &from, 0);
+        MyDdSurfaceEx *offScreen = MyWindow_instance.getCurOffScreenSurf();
+        if (view.x > 0 || view.y > 0) {  // the picture does not cover the screen
+            MyDdSurfaceEx_fillWithColor(&a1_pstatus, offScreen, NULL, Bgraf{0, 0, 0, 0xFF, 0}, 0);
         }
+        static_MyDdSurfaceEx_Blt(&a1_pstatus, offScreen, &to, &self->loadingScreen_surf, &from, 0);
+        // The loading screen is painted again for every step of the progress bar. Everything that
+        // is drawn to the primary surface is shown at once: only the finished picture goes there,
+        // else the screen flickers between black and the picture
+        static_MyDdSurfaceEx_BltWait(&a1_pstatus, &g_primarySurf, 0, 0, offScreen, NULL, 0);
     }
 
 }
