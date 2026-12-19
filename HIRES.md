@@ -58,6 +58,14 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
   one of the screen height. Wider than 4:3 the knob filled only the upper part of the bar, the bar
   reached into the next line and its right end was drawn over the arrow. Bar, arrows and knob use
   one scale now, and the knob fills the bar.
+- The wooden bars end at the right in a dark piece: a tube on the bottom bar, where the alarms
+  are shown, and a cap on the top bar. The game computes the width of the tube from the screen
+  width in pixels in a way that is only right at 640x480. On bigger screens the tube was stretched
+  far over the edge of the screen and only a blurred part of it was visible. On wide screens the
+  cap was too high for its bar. Both have their shape now.
+- The box behind a text input, like the name of a savegame or a chat message, had a fixed height
+  of 32 pixels. On bigger screens the text was higher than its box. The box grows with the
+  resolution now.
 - The entries of the options menus have more room between them. The icon of an entry with a
   second line (a value or a slider) starts in a line with the capital letters of its name.
 - On 16:9 and wider the heart button covered the titles of the in-game menus. The titles are moved
