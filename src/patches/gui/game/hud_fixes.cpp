@@ -20,6 +20,9 @@
 // The sliders of the ingame options are drawn with the height of the x scale, their knob with
 // the y scale: wider than 4:3 the knob fills only the upper part of the bar, the bar reaches
 // into the next line and its right end is drawn over the arrow.
+// The dark ends of the wooden bars are sized for 640x480: the tube of the bottom bar is stretched
+// far over the right edge on bigger screens, the cap of the top bar is too high on wide ones.
+// The box behind a text input is always 32 pixels high, the text in it grows with the resolution.
 // The entries of the ingame options sit on a grid of 80 units with 8 units between a slider and
 // the name of the next option.
 //
@@ -52,7 +55,9 @@ namespace {
         "- the minimap stays inside of its frame on wide screens\n"
         "- mana and gold are right aligned in one line, mana income and upkeep stand left of the mana\n"
         "- sliders of the options keep their proportions on wide screens, the knob fills the bar\n"
-        "- more room between the entries of the options menus, icons in a line with the text\n",
+        "- more room between the entries of the options menus, icons in a line with the text\n"
+        "- the dark ends of the wooden bars are not stretched over the edge of the screen\n"
+        "- the box of a text input, like the name of a savegame, grows with the resolution\n",
         true
     );
 

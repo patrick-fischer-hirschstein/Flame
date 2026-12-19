@@ -1,5 +1,6 @@
 //
-// Sprites of the ingame HUD: counters, options sliders, mana box, background of the bottom panel
+// Sprites of the ingame HUD: counters, options sliders, mana box, background of the bottom panel,
+// ends of the wooden bars, box of the text inputs
 //
 #include <cstddef>
 #include <cstdlib>
@@ -15,6 +16,7 @@
 #include "dk2/button/CButton.h"
 #include "dk2/button/CHorizontalSlider.h"
 #include "dk2/engine/CWorldEntry.h"
+#include "dk2/gui/CGuiManager.h"
 #include "dk2/entities/CPlayer.h"
 #include "dk2/utils/AABB.h"
 #include "dk2/utils/Pos2i.h"
@@ -32,6 +34,12 @@ namespace {
     constexpr int Sprite_ManaBoxLeft = 76;
     constexpr int Sprite_ManaBoxRight = 77;
     constexpr int Sprite_PanelStone = 71;
+    constexpr int Sprite_TextBoxLeft = 16;
+    constexpr int Sprite_TextBoxMiddle = 17;
+    constexpr int Sprite_TextBoxRight = 18;
+    constexpr Size2i TextBox_End{16, 32};  // pixels at 640x480
+    constexpr Size2i TextBox_EndUnits{64, 128};
+    constexpr uint32_t TextBox_Red = 0xFF0000FF;
     constexpr int Sprite_Minus = 106;
     constexpr int Sprite_SmallPlus = 214;  // of the tiny font of the mana income
     constexpr int Sprite_SliderLeft = 12;
@@ -60,6 +68,16 @@ namespace {
 
     // the gold counter of the top panel is drawn from here
     constexpr uintptr_t Gold_ReturnAddress = 0x00414E0E;
+
+    // ends of the wooden bars, by the return addresses of their calls of CGuiManager::scaleSize
+    // bottom bar (Window_fun_f1E_418EE0): size of one half of the dark tube behind the alarms,
+    // and the x of the tube with the distance of the second half as the height
+    constexpr uintptr_t BarEnd_TubeSize = 0x00419086;
+    constexpr uintptr_t BarEnd_TubePos = 0x004190C0;
+    // top bar (CButton_render_42E140): size of the cap and its distance to the right edge
+    constexpr uintptr_t BarEnd_CapSize = 0x0042E2B1;
+    constexpr uintptr_t BarEnd_CapPos = 0x0042E2F5;
+    constexpr int BarEnd_TubeX = 0x820;  // HUD units
     // the game puts the gold a bit further left in its box than the mana, and lower
     constexpr int Gold_ShiftX = 8;
 
@@ -281,6 +299,53 @@ void __cdecl dk2::CButton_render_414750(CButton *btn, int a2_plif) {
     int maxValue = (int) (uintptr_t) btn->f30_arg;
     plif->sub_415650(minValue, minX, y, &color, 1, 3, 0);
     plif->sub_415650(maxValue, maxX, y, &color, 0, 0, 0);
+}
+
+// box behind a text input, like the name of a savegame or a chat message: two ends and a
+// stretched middle. the area is in pixels
+// The game draws the box 32 pixels high with ends of 16 pixels at every resolution. That fits
+// the input field only at 640x480, on bigger screens the text hangs out of the box.
+void dk2::CDefaultPlayerInterface::sub_411B30(int minX, int minY, int maxX, int maxY, int red) {
+    Size2i end = TextBox_End;
+    if (patch::hud_fixes::isEnabled() && this->cgui_manager.height > 480) {
+        end.w = unitsToY(this, TextBox_EndUnits.w);
+        end.h = unitsToY(this, TextBox_EndUnits.h);
+    }
+    const uint32_t color = red == 1 ? TextBox_Red : White;
+    SpriteDrawer drawer(this);
+    drawer.draw(&this->arr277[Sprite_TextBoxLeft], minX, minY, end.w, end.h, 9, &color);
+    drawer.draw(&this->arr277[Sprite_TextBoxMiddle], minX + end.w, minY, maxX - minX - 2 * end.w, end.h, 9, &color);
+    drawer.draw(&this->arr277[Sprite_TextBoxRight], maxX - end.w, minY, end.w, end.h, 9, &color);
+}
+
+// HUD units to pixels
+//
+// The wooden bars of the top and of the bottom panel end at the right in a dark piece.
+// Bottom: a tube of two sprites from 2080 units to the right edge, the alarms are shown on it.
+// The game takes (4 * screen width in pixels - 2080) / 2 as the width of one sprite in units.
+// That is half of the room only at 640 pixels. On bigger screens the first sprite alone is
+// stretched far over the right edge, 2100 pixels at 1920: the tube is a blurred smear.
+// Top: a cap, drawn as a square with the x scale. Wider than 4:3 it is a third too high for the
+// bar, which has the y scale, and hangs out of it.
+dk2::Size2i *dk2::CGuiManager::scaleSize(Size2i *out, Size2i *in) {
+    out->w = (int) (this->width * (uint32_t) in->w) / 2560;
+    out->h = (int) (this->height * (uint32_t) in->h) / 1920;
+    if (!patch::hud_fixes::isEnabled()) return out;
+
+    auto caller = (uintptr_t) _ReturnAddress();
+    if (caller == BarEnd_TubeSize || caller == BarEnd_TubePos) {
+        // both halves together reach from the start of the tube to the right edge
+        int tubeX = (int) (this->width * BarEnd_TubeX) / 2560;
+        int half = ((int) this->width - tubeX + 1) / 2;
+        if (caller == BarEnd_TubeSize) out->w = half;
+        else out->h = half;
+    } else if (caller == BarEnd_CapSize || caller == BarEnd_CapPos) {
+        // only the width is used: as the size of the square and as its distance to the right edge
+        if (patch::hud_fixes::isWideScreen(this->width, this->height)) {
+            out->w = (int) (this->height * (uint32_t) in->w) / 1920;
+        }
+    }
+    return out;
 }
 
 // mana box of the top panel

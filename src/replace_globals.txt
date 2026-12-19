@@ -16,6 +16,7 @@
 0040ACD0 void CDefaultPlayerInterface::sub_40ACD0()
 0040C710 int CDefaultPlayerInterface::sub_40C710()
 0040D8F0 BOOL CDefaultPlayerInterface::checkAllowToDrop(CThing *, int, int)
+00411B30 void CDefaultPlayerInterface::sub_411B30(int, int, int, int, int)
 00415650 void CDefaultPlayerInterface::sub_415650(int, int, int, uint32_t *, int, int, int)
 004224B0 void CDefaultPlayerInterface::sub_4224B0()
 00422BC0 void CDefaultPlayerInterface::fun_422BC0(CDefaultPlayerInterface *)
@@ -266,6 +267,7 @@
 # CGuiManager
 0052B8F0 int CGuiManager::createElements(WindowCfg **, CDefaultPlayerInterface *)
 0052BBD0 int CGuiManager::doDraw2dGui(CFrontEndComponent *)
+0052C5A0 Size2i *CGuiManager::scaleSize(Size2i *, Size2i *)
 
 # CWindow
 0052CE50 AABB *CWindow::getScreenPos(AABB *)
