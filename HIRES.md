@@ -1,13 +1,22 @@
 # Flame hires-4k branch
 
 This branch of [Flame](https://github.com/DiaLight/Flame) makes Dungeon Keeper 2 playable in high
-resolutions such as 3840x2160 and in widescreen. It is based on Flame commit `033726e` and adds:
+resolutions such as 3840x2160 and in widescreen. It is based on Flame commit `033726e`.
+[readme.md](readme.md) gives the overview: the limits of the original game, what Flame fixes and
+what this branch adds. This file describes the additions in detail:
 
-- the high resolution fixes of [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407,
-  reimplemented inside Flame instead of a separate `dsound.dll` proxy
-- an extended camera zoom range
-- more resolutions, including widescreen, in the graphics options of the main menu
-- an adjustable keyboard / screen edge scroll speed
+- [camera fix](#camera-fix-hor), [font fix](#font-fix) and [HUD fixes](#hud-fixes) for high and
+  wide resolutions. The camera fix and the idea of the font fix come from
+  [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and are reimplemented
+  inside Flame instead of a separate `dsound.dll` proxy
+- [any resolution up to the desktop resolution](#any-resolution-up-to-the-desktop-resolution),
+  selectable in the [graphics options of the main menu](#resolution-switch-in-the-main-menu)
+- the [main menu in the game resolution](#main-menu-in-the-game-resolution), with scaled movies
+  and loading screens
+- an [extended camera zoom range](#extended-zoom) and an adjustable
+  [scroll speed](#scroll-speed)
+- ["Quit to Desktop"](#quit-to-desktop) in the end game menu and a [crash fix](#crash-fix) for
+  bump mapping
 
 Everything is switchable in `flame/config.toml`. Existing Flame fixes and features are left untouched.
 

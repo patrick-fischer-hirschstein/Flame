@@ -1,7 +1,120 @@
+# Dungeon Keeper 2 in 4K and widescreen (Flame hires-4k)
+
+This repository is an unofficial fork of [Flame](https://github.com/DiaLight/Flame), the community
+patch for Dungeon Keeper 2. Its branch `hires-4k` adds what the game needs to be played at today's
+resolutions.
+
+Three things are involved here, and it helps to keep them apart:
+
+| | What it is | What you get from it |
+|---|---|---|
+| **Dungeon Keeper 2** | The game by Bullfrog from 1999, last official version 1.7. | The game itself, made for Windows 95/98, 4:3 monitors and at most 1600x1200. |
+| **Flame** | A patch by DiaLight and contributors that recompiles parts of the game code. | Bug fixes for single and multiplayer, a game that runs on current systems, a config file and comfort features. |
+| **This fork** | Flame 1.7.0 (commit `033726e`) plus the high resolution work of the branch `hires-4k`. | Any resolution up to the desktop resolution, widescreen, readable fonts, a HUD that fits, and the main menu in the full resolution. |
+
+Everything Flame does is kept. This fork only adds to it, and its additions can be switched off in
+`flame/config.toml`.
+
+- **Download:** [releases of this fork](../../releases)
+- **All details and options:** [HIRES.md](HIRES.md)
+- **Problems with this fork:** please report them in the [issues of this fork](../../issues), not to
+  the Flame project
+
+## 1. The limits of the original game
+
+Dungeon Keeper 2 version 1.7 without any patch:
+
+**Display**
+
+- Seven fixed 4:3 resolutions from 400x300 to 1600x1200, no widescreen.
+- The field of view is tied to the screen width: the higher the resolution, the closer the camera
+  and the less of the dungeon is visible.
+- The in-game fonts are enlarged for a screen width of 800 and 1024 only. Every other resolution
+  gets the small fonts of 640x480 again.
+- The HUD is laid out for 4:3 and stretched to the screen. On a wide screen the digits of the
+  counters run into each other, the minimap hangs out of its frame and the menu titles are covered.
+- The main menu always runs at 640x480 and is stretched to the screen.
+- Loading screen pictures exist for the seven resolutions only.
+
+**Controls**
+
+- The zoom range of the camera is narrow.
+- The map scrolls by a fixed step per frame, so the scroll speed depends on the frame rate.
+
+**Technology**
+
+- The game was written for Windows 95/98. On a current system it does not run correctly without
+  help: it has to be kept on one CPU core, and its game loop has no limit for fast displays.
+- A number of bugs and crashes in single and multiplayer were never fixed officially.
+
+## 2. What Flame fixes
+
+Flame takes care of the game code. The list below is a summary of the Flame source at commit
+`033726e`; the [Flame project](https://github.com/DiaLight/Flame) is the reference for it.
+
+- **Running on current systems:** support for current Windows versions, the limit to one CPU core,
+  a limit of the game loop (60 ticks per second by default), a windowed mode, a correct keyboard
+  state after Alt+Tab. Flame contains the DirectDraw replacement of the GOG release.
+- **Gameplay bugs:** fixes for backstabbing, the manufacturing time of the workshop, the reaction
+  of creatures to threats, creatures setting up their lair, burning wooden bridges, the spawn limit
+  of hero parties, dropping things from the hand, possessing a sleeping creature and the limit of
+  the room count.
+- **Stability:** fixes for buffer overruns, an invalid memory access in the chat, missing surfaces
+  and the luminance of bump mapping. A crash is written to a report file.
+- **Multiplayer:** works with several network adapters, fixes the host port numbers, shows why a
+  session is incompatible, and has a mode that stays compatible with the unpatched game
+  (`-original-compatible`).
+- **Comfort:** autosave, W/A/S/D scrolling by default, zoom with the mouse wheel, a title screen
+  that can be skipped, all settings in `flame/config.toml` instead of the registry.
+- **Resolution:** `flame:game-res` and `flame:menu-res` can force any resolution. Flame does not
+  adapt the game to it, though: the limits of the display listed above stay. This is where this
+  fork starts.
+
+## 3. What this fork adds
+
+| Topic | Original game and Flame 1.7.0 | This fork |
+|---|---|---|
+| Resolution | Seven 4:3 modes in the menu. Other sizes have to be forced with `flame:game-res`, in some cases with registry edits. | Any resolution up to the desktop resolution. The graphics options of the main menu list the desktop resolution and common sizes with its aspect ratio. |
+| Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
+| In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
+| HUD | Overlapping digits, minimap out of its frame, covered menu titles on wide screens. | Counters, sliders, mana box, menu titles, key list and minimap fit. |
+| Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
+| Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
+| Zoom | Narrow range; Flame widens it a little. | Limits of 8000..150000 for every way to zoom, adjustable. |
+| Scroll speed | Depends on the frame rate, very fast at 60 fps. | `flame:scroll-speed` in percent. |
+| Quit entry | "Quit to Windows". | "Quit to Desktop". |
+| Bump mapping | Could stop the game with an exception in Flame. | Fixed. |
+
+No game file is changed by any of this. The high resolution fixes for the camera and the idea of
+the font fix come from [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and
+are reimplemented inside Flame. Each point is described in [HIRES.md](HIRES.md).
+
+## Installation
+
+1. Download the zip file of the newest [release of this fork](../../releases).
+2. Make a backup of the `PATCH.dll` in your Dungeon Keeper 2 directory.
+3. Extract `PATCH.dll` and the `flame` directory into the game directory. `Data` is optional.
+4. Start `DKII-DX.exe` and pick your resolution in `Options -> Graphics Options -> Resolution`.
+
+An existing `flame/config.toml` can stay. Notes for Linux (Wine / Proton), all options and the build
+are described in [HIRES.md](HIRES.md).
+
+## Status
+
+Tested with the German GOG version 1.7 on Linux under Wine from 1024x768 to 3840x2160. Not tested:
+Windows, the Steam and disc versions, multiplayer and other languages. The details are in the
+[status section of HIRES.md](HIRES.md#status). Use it at your own risk and keep a backup of your
+saves.
+
+Saves and network sessions of Flame and of the unpatched game are incompatible, see the Flame
+readme below.
+
+---
+
 # Flame
 
-> **hires-4k branch:** this fork adds high resolution (4K), widescreen, extended zoom and
-> scroll speed options on top of Flame. See [HIRES.md](HIRES.md) for a description and installation steps.
+> The rest of this file is the readme of the Flame project, unchanged. Its installation section
+> points to the releases of Flame itself, which do not contain the additions of this fork.
 
 Flame modifies the Dungeon Keeper 2 code to fix the bugs found in both single and multiplayer.
 It works with the Disk, Steam and GOG versions of the game.
