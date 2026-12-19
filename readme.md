@@ -89,6 +89,45 @@ No game file is changed by any of this. The high resolution fixes for the camera
 the font fix come from [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and
 are reimplemented inside Flame. Each point is described in [HIRES.md](HIRES.md).
 
+## Before and after
+
+All pictures are screenshots at 1920x1080 with the German version of the game. The cut-outs show
+the pixels of the screenshot without any scaling; if they look resized, open the picture itself.
+
+### Main menu
+
+"Before" is the original main menu: rendered at 640x480 and stretched to the screen. "After" is the
+same place of the menu rendered at 1920x1080.
+
+![Main menu, cut-out: 640x480 stretched compared to 1920x1080](doc/hires-4k/mainmenu-1to1.png)
+
+![Control options of the main menu, cut-out: 640x480 stretched compared to 1920x1080](doc/hires-4k/mainmenu-options-1to1.png)
+
+The whole screen. The 3D hall fills a wide screen now. Full size screenshots:
+[before](doc/hires-4k/mainmenu-before-1920x1080.png), [after](doc/hires-4k/mainmenu-after-1920x1080.png).
+
+![Main menu, whole screen before and after](doc/hires-4k/mainmenu-overview.png)
+
+### In the game
+
+"Before" is this build with its additions switched off in the config file, which is how Flame 1.7.0
+and the original game draw a resolution of 1920x1080.
+
+Fonts of the info bar and of the options menu:
+
+![Info text of the top bar before and after](doc/hires-4k/ingame-topbar-1to1.png)
+
+![Options menu in the game before and after](doc/hires-4k/ingame-options-1to1.png)
+
+Minimap and the panel next to it:
+
+![Minimap before and after](doc/hires-4k/ingame-minimap-1to1.png)
+
+The whole screen. The camera shows the same height of the dungeon as at 1024x768 and more to the
+sides:
+
+![Game screen before and after](doc/hires-4k/ingame-overview.png)
+
 ## Installation
 
 1. Download the zip file of the newest [release of this fork](../../releases).
