@@ -48,8 +48,18 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
   spacing on wide screens and ran into each other. They keep their proportions now.
 - The lower limit left of an options slider was placed with a fixed offset of 33 pixels and covered
   the slider arrow above 640x480.
-- Mana income and upkeep were drawn in a 4 pixel font on the border of the mana box. They are a
-  second line in the box now, drawn with the digits of the mana counter.
+- Mana income and upkeep were drawn in a 4 pixel font on the border of the mana box. They are
+  drawn with the digits of the mana counter now. From 16:10 on the box has room for them left of
+  the counter: income above upkeep, both left aligned. On narrower screens they are a second line
+  below the counter.
+- Mana and gold stand in one line, in the middle of their boxes and with the same distance to the
+  right edge. The game put the gold a bit lower and further left than the mana.
+- The sliders of the options are drawn with the height of the screen width, their knob with the
+  one of the screen height. Wider than 4:3 the knob filled only the upper part of the bar, the bar
+  reached into the next line and its right end was drawn over the arrow. Bar, arrows and knob use
+  one scale now, and the knob fills the bar.
+- The entries of the options menus have more room between them. The icon of an entry with a
+  second line (a value or a slider) starts in a line with the capital letters of its name.
 - On 16:9 and wider the heart button covered the titles of the in-game menus. The titles are moved
   next to it.
 - The key bindings list has columns at fixed pixel positions. They follow the font size now.

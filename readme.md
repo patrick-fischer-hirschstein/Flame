@@ -77,7 +77,7 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Resolution | Seven 4:3 modes in the menu. Other sizes have to be forced with `flame:game-res`, in some cases with registry edits. | Any resolution up to the desktop resolution. The graphics options of the main menu list the desktop resolution and common sizes with its aspect ratio. |
 | Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
 | In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
-| HUD | Overlapping digits, minimap out of its frame, covered menu titles on wide screens. | Counters, sliders, mana box, menu titles, key list and minimap fit. |
+| HUD | Overlapping digits, minimap out of its frame, covered menu titles and distorted sliders on wide screens. | Counters, sliders, mana box, options menus, key list and minimap fit. |
 | Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
 | Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
 | Zoom | Narrow range; Flame widens it a little. | Limits of 8000..150000 for every way to zoom, adjustable. |
@@ -113,9 +113,13 @@ The whole screen. The 3D hall fills a wide screen now. Full size screenshots:
 "Before" is this build with its additions switched off in the config file, which is how Flame 1.7.0
 and the original game draw a resolution of 1920x1080.
 
-Fonts of the info bar and of the options menu:
+Mana and gold counters, and the font of the info bar:
+
+![Mana and gold counters before and after](doc/hires-4k/ingame-counters-1to1.png)
 
 ![Info text of the top bar before and after](doc/hires-4k/ingame-topbar-1to1.png)
+
+Options menu: font, sliders and the room between the entries:
 
 ![Options menu in the game before and after](doc/hires-4k/ingame-options-1to1.png)
 
