@@ -13,9 +13,9 @@ namespace patch::hires_font {
 
     extern bool enabled;
 
-    // size: ingame font size chosen by the game for the current screen width
-    // returns the font size to load instead
-    uint32_t scaleFontSize(uint32_t size, uint32_t screenHeight);
+    // baseSize: ingame font size of 640x480 (10, 14 or 18)
+    // returns the font size to load for this screen or 0 to keep the choice of the game
+    uint32_t scaleFontSize(uint32_t baseSize, uint32_t screenWidth, uint32_t screenHeight);
 
 }
 

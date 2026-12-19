@@ -27656,10 +27656,17 @@ global: va=00415650,name=sub_415650,size=553,member_of=vtbl_0066C4A4
     arg: kind=int,size=4,signed=True
     arg: kind=int,size=4,signed=True
     arg: kind=int,size=4,signed=True
-global: va=00415880,name=sub_415880,size=677
-  type: kind=function,declspec=assembly
-    ret: kind=ptr
-      type: kind=void
+global: va=00415880,name=sub_415880,size=677,member_of=vtbl_0066C4A4
+  type: kind=function,declspec=thiscall
+    ret: kind=void
+    arg: kind=ptr
+      type: kind=struct,id=vtbl_0066C4A4
+    arg: kind=int,size=4,signed=True
+    arg: kind=int,size=4,signed=True
+    arg: kind=int,size=4,signed=True
+    arg: kind=ptr
+      type: kind=int,size=4
+    arg: kind=int,size=4,signed=True
 global: va=00415B30,name=sub_415B30,size=142,member_of=vtbl_0066C4A4
   type: kind=function,declspec=thiscall
     ret: kind=int,size=4,signed=True
@@ -41147,7 +41154,7 @@ global: va=004C1770,name=fun_4C1770,size=48,member_of=vtbl_0066D99C
     ret: kind=int,size=4,signed=True
     arg: kind=ptr
       type: kind=struct,id=vtbl_0066D99C
-global: va=004C17A0,name=sub_4C17A0,size=539
+global: va=004C17A0,name=sub_4C17A0,size=539,member_of=vtbl_0066D99C
   type: kind=function,declspec=thiscall
     ret: kind=int,size=4,signed=True
     arg: kind=ptr

@@ -16,6 +16,8 @@
 0040ACD0 void CDefaultPlayerInterface::sub_40ACD0()
 0040C710 int CDefaultPlayerInterface::sub_40C710()
 0040D8F0 BOOL CDefaultPlayerInterface::checkAllowToDrop(CThing *, int, int)
+00415650 void CDefaultPlayerInterface::sub_415650(int, int, int, uint32_t *, int, int, int)
+00422BC0 void CDefaultPlayerInterface::fun_422BC0(CDefaultPlayerInterface *)
 0040DAB0 void CDefaultPlayerInterface::pushDropThingFromHandAction(CThing *, ObjUnderHand *)
 0040E0D0 void CDefaultPlayerInterface::tickThingsInHand()
 0042C7D0 int CDefaultPlayerInterface::sub_42C7D0(int, int, int, const char *, RtGuiView *)
@@ -23,6 +25,7 @@
 0042CEE0 void CDefaultPlayerInterface::sub_42CEE0(RtGuiView *, int, int, int)
 
 # CButton
+00414750 void __cdecl CButton_render_414750(CButton *, int)
 0042A160 int __cdecl CButton_render_42A160(CButton *, CDefaultPlayerInterface *)
 00528570 AABB *CButton::getScreenAABB(AABB *)
 005306F0 int __cdecl CButton_handleLeftClick_changeMenu(uint32_t, int, CFrontEndComponent *)

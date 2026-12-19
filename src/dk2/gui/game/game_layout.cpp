@@ -9,6 +9,7 @@
 #include <dk2_functions.h>
 #include <dk2_globals.h>
 #include <dk2/button/button_types.h>
+#include <patches/gui/game/hud_fixes.h>
 
 
 namespace {
@@ -104,5 +105,6 @@ dk2::WindowCfg **game_layout() {
 
     windows.emplace_back(&Game_endOfList_WinCfg);
 
+    patch::hud_fixes::patchGameLayout(windows.data());
     return windows.data();
 }

@@ -126,6 +126,7 @@ add_library(${TARGET} SHARED
         dk2/gui/CGuiManager.cpp
         dk2/gui/font_select.cpp
         dk2/gui/button_render.cpp
+        dk2/gui/hud_numbers.cpp
         dk2/gui/CWindow.cpp
 
         dk2/gui/render/MyNBitTexture.cpp
@@ -189,6 +190,7 @@ add_library(${TARGET} SHARED
 
         patches/gui/game/game_layout.cpp
         patches/gui/game/esc_options/btn_autosave.cpp
+        patches/gui/game/hud_fixes.cpp
 
         patches/welcome_window/main/imgui_main_dx9.cpp
         patches/welcome_window/main/imgui_texture_dx9.cpp

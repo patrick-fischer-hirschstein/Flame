@@ -6,6 +6,7 @@
 #include "dk2/MyLangObj.h"
 #include "dk2/resources/res_idx/ResIdxMap.h"
 #include "patches/big_resolution_fix/hires_font.h"
+#include "patches/gui/game/hud_fixes.h"
 
 
 namespace {
@@ -33,6 +34,7 @@ namespace {
         {48, 1106, false},
     };
     constexpr int defaultFontResId = 1096;  // FONT_INGAME12.bf4
+    constexpr uint32_t defaultFontSize = 12;
     constexpr int ResType_Font = 4;
 
     const IngameFont *findIngameFont(uint32_t size) {
@@ -49,27 +51,35 @@ namespace {
         return dk2::ResIdxMapEntry_getTextType(entry) == ResType_Font;
     }
 
+    // nullptr: default font
+    const IngameFont *selectIngameFont(uint32_t size, uint32_t width) {
+        uint32_t baseSize = size;
+        switch (width) {
+        case 400: size -= size > 10 ? 4 : 2; break;
+        case 512: size -= 2; break;
+        case 800: size += 2; break;
+        case 1024: size += 4; break;
+        default: break;
+        }
+        if (patch::hires_font::enabled) {
+            uint32_t scaled = patch::hires_font::scaleFontSize(baseSize, width, dk2::MyWindow_instance.dwHeight);
+            // the bigger fonts are not used by the original game: be sure the language has them
+            for (; scaled >= 10 && scaled != size; scaled -= 2) {
+                const IngameFont *font = findIngameFont(scaled);
+                if (font == nullptr) continue;
+                if (!isFontResource(font->resId)) continue;
+                return font;
+            }
+        }
+        const IngameFont *font = findIngameFont(size);
+        if (font == nullptr || !font->original) return nullptr;
+        return font;
+    }
+
 }
 
 int __cdecl dk2::widthToFontId(uint32_t size, uint32_t width) {
-    switch (width) {
-    case 400: size -= size > 10 ? 4 : 2; break;
-    case 512: size -= 2; break;
-    case 800: size += 2; break;
-    case 1024: size += 4; break;
-    default: break;
-    }
-    if (patch::hires_font::enabled) {
-        uint32_t scaled = patch::hires_font::scaleFontSize(size, MyWindow_instance.dwHeight);
-        // the bigger fonts are not used by the original game: be sure the language has them
-        for (; scaled > size; scaled -= 2) {
-            const IngameFont *font = findIngameFont(scaled);
-            if (font == nullptr) continue;
-            if (!isFontResource(font->resId)) continue;
-            return font->resId;
-        }
-    }
-    const IngameFont *font = findIngameFont(size);
-    if (font == nullptr || !font->original) return defaultFontResId;
-    return font->resId;
+    const IngameFont *font = selectIngameFont(size, width);
+    patch::hud_fixes::onIngameFontSelected(size, font != nullptr ? font->size : defaultFontSize);
+    return font != nullptr ? font->resId : defaultFontResId;
 }

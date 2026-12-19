@@ -24,9 +24,28 @@ to the sides on wider screens.
 
 ### Font fix
 
-The in-game fonts exist only in a few fixed sizes that are chosen for resolutions up to 1600x1200.
-Above 1080 lines the fonts are now scaled with the screen height and rounded up to the next existing
-font size, which doubles them at 3840x2160.
+The in-game fonts exist in a few fixed sizes. The original game enlarges them only for the screen
+widths 800 and 1024, every other resolution gets the small fonts of 640x480 again, although the HUD
+and the menus grow with the screen. Now every resolution the game does not know gets the fonts of
+1024x768 scaled with the screen height and snapped to the nearest existing font size: 1920x1080
+uses the sizes 20/26/28 instead of 10/14/18, 3840x2160 uses 36/48/48. `flame:hires:font-scale`
+enlarges or shrinks them further.
+
+### HUD fixes
+
+The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and high resolutions:
+
+- The digits of the counters (mana, gold, creatures, option sliders) were drawn too big for their
+  spacing on wide screens and ran into each other. They keep their proportions now.
+- The lower limit left of an options slider was placed with a fixed offset of 33 pixels and covered
+  the slider arrow above 640x480.
+- Mana income and upkeep were drawn in a 4 pixel font on the border of the mana box. They are a
+  second line in the box now, drawn with the digits of the mana counter.
+- On 16:9 and wider the heart button covered the titles of the in-game menus. The titles are moved
+  next to it.
+- The key bindings list has columns at fixed pixel positions. They follow the font size now.
+
+All of them can be switched off together with `flame:hires:hud-fixes`.
 
 ### Any resolution up to the desktop resolution
 
@@ -92,8 +111,10 @@ scroll-speed = 35
 [flame.hires]
 # camera fix reference height, 0 disables the fix
 camera-ref-height = 768
-# font fix reference height, 0 disables the fix
-font-ref-height = 1080
+# font size in percent of the proportions of 1024x768, 0 disables the fix
+font-scale = 100
+# fixes of the in-game HUD numbers, menu titles and lists
+hud-fixes = true
 # zoom limits in 1/4096 tiles, 0 keeps the value of the data file
 zoom-min = 8000
 zoom-max = 150000
@@ -106,7 +127,8 @@ menu-resolutions = true
 | `flame:game-res` | empty | Game resolution as `WIDTHxHEIGHT`. Any size up to the desktop resolution works. |
 | `flame:scroll-speed` | `100` | Scroll speed in percent, allowed range 10..400. |
 | `flame:hires:camera-ref-height` | `768` | Above this screen height the vertical field of view stays the one of `<height * 4/3>x<height>`. |
-| `flame:hires:font-ref-height` | `1080` | Above this screen height fonts are scaled by `screen height / value`. |
+| `flame:hires:font-scale` | `100` | In-game font size in percent. `100` keeps the proportions of 1024x768, `0` disables the font fix. |
+| `flame:hires:hud-fixes` | `true` | HUD fixes for wide and high resolutions, see above. |
 | `flame:hires:zoom-min` | `8000` | Closest zoom level. |
 | `flame:hires:zoom-max` | `150000` | Farthest zoom level. |
 | `flame:hires:menu-resolutions` | `true` | Extended resolution list in the main menu. |
@@ -120,7 +142,7 @@ built in the Release configuration with MSVC 19.44 running under Wine on Linux.
 ## Status
 
 Tested with the GOG version 1.7 on Linux under Wine at 3840x2160, 1920x1080 and 1024x768: main menu,
-resolution switch, first campaign level, zoom range and scrolling.
+resolution switch, first campaign level, in-game options menus, zoom range and scrolling.
 
 Not tested: Windows, the Steam and disc versions, multiplayer, long play sessions and desktops with
 a 4:3 aspect ratio.
