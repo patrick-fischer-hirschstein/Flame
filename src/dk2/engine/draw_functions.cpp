@@ -217,10 +217,10 @@ void dk2::group_SceneObject2E_by_AtlasMeshGroup_andDraw() {
             if (meshGroup->texStagesCount != sceneObj->texStagesCount) continue;
             if (meshGroup->zeroOrM1 != sceneObj->zeroOrM1) continue;
             if(!sub2_sameFlags(sceneObj, meshGroup)) continue;
-            if(!sub3_sameStageTexs(sceneObj, curAtlases, meshGroup)) {
-                throw std::exception("should not happen");
-                continue;
-            }
+            // The original function (0058F640) just tries the next group here. It happens with
+            // multi stage materials (bump mapping) when two objects share the atlas of the first
+            // stage, but the textures of the other stages are in different atlases
+            if(!sub3_sameStageTexs(sceneObj, curAtlases, meshGroup)) continue;
             break;
         }
         if (meshGroup) {

@@ -85,6 +85,13 @@ scrolls very fast with the keyboard (W/A/S/D by default) and at the screen edges
 values around 30..40 give a calm scroll speed at 60 fps. The factor is applied on top of the scroll
 speed slider of the game options.
 
+### Crash fix
+
+With bump mapping enabled the game could stop with the Flame bug hunter and an exception from
+`group_SceneObject2E_by_AtlasMeshGroup_andDraw`. The function contained a debug check that threw
+when two objects share the texture atlas of their first stage, but not the atlases of the other
+stages. The original game just tries the next mesh group in this case, and so does this build.
+
 ## Installation
 
 Take the zip file from the [releases](../../releases) page of this fork, or build the branch
