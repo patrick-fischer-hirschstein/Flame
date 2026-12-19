@@ -115,6 +115,13 @@ scrolls very fast with the keyboard (W/A/S/D by default) and at the screen edges
 values around 30..40 give a calm scroll speed at 60 fps. The factor is applied on top of the scroll
 speed slider of the game options.
 
+### Quit to Desktop
+
+The end game menu (Esc, Quit Game) offered "Quit to Windows(R)". The entry now reads "Quit to
+Desktop" (German: "Zurück zum Desktop"). Languages without a text of their own in Flame show the
+text "Quit to operating system", which the game has in all its languages. No game file is changed.
+`flame:desktop-quit-text = false` brings back the original text.
+
 ### Crash fix
 
 With bump mapping enabled the game could stop with the Flame bug hunter and an exception from
@@ -152,6 +159,8 @@ the command line, for example `-game-res 3840x2160 -scroll-speed 35`.
 game-res = "3840x2160"
 # keyboard / screen edge scroll speed in percent, 100 = original
 scroll-speed = 35
+# end game menu: "Quit to Desktop" instead of "Quit to Windows"
+desktop-quit-text = true
 
 [flame.hires]
 # camera fix reference height, 0 disables the fix
@@ -173,6 +182,7 @@ menu-fullres = true
 |---|---|---|
 | `flame:game-res` | empty | Game resolution as `WIDTHxHEIGHT`. Any size up to the desktop resolution works. |
 | `flame:scroll-speed` | `100` | Scroll speed in percent, allowed range 10..400. |
+| `flame:desktop-quit-text` | `true` | "Quit to Desktop" instead of "Quit to Windows" in the end game menu. |
 | `flame:hires:camera-ref-height` | `768` | Above this screen height the vertical field of view stays the one of `<height * 4/3>x<height>`. |
 | `flame:hires:font-scale` | `100` | In-game font size in percent. `100` keeps the proportions of 1024x768, `0` disables the font fix. |
 | `flame:hires:hud-fixes` | `true` | HUD fixes for wide and high resolutions, see above. |

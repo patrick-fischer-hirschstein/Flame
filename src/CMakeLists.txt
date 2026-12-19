@@ -27,6 +27,7 @@ add_library(${TARGET} SHARED
         dkii_exe_functions.cpp
         dk2/MyWindow.cpp
         dk2/MyHeap.cpp
+        dk2/MyMbStringList.cpp
         dk2/MyDxMouse.cpp
         dk2/MyDxKeyboard.cpp
         dk2/CDefaultPlayerInterface.cpp
@@ -165,6 +166,7 @@ add_library(${TARGET} SHARED
         patches/registry_to_config.cpp
         patches/limit_tps.cpp
         patches/scroll_speed.cpp
+        patches/desktop_quit_text.cpp
         patches/auto_network.cpp
         patches/scheduler.cpp
         patches/replace_heap.cpp
