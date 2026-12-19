@@ -44,6 +44,14 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
 - On 16:9 and wider the heart button covered the titles of the in-game menus. The titles are moved
   next to it.
 - The key bindings list has columns at fixed pixel positions. They follow the font size now.
+- The frame of the minimap is a square scaled with the screen height, but the map disc inside
+  took a part of its size and its position from the screen width. Wider than 4:3 the disc and the
+  view indicator were bigger than the frame and hung out of it to the right, the north marker
+  circled around a point next to the center and clicks on the map were mapped with an offset. Disc,
+  indicator, north marker and clicks use the scale of the frame now.
+- The panels next to the minimap are placed with the screen width, which left a black gap between
+  the minimap and the bottom panel on wide screens. The stone background of the panel continues
+  behind the minimap now.
 
 All of them can be switched off together with `flame:hires:hud-fixes`.
 

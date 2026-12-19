@@ -9,6 +9,7 @@
 #include "dk2/entities/CObject.h"
 #include "dk2/entities/data/MyObjectDataObj.h"
 #include "dk2/gui/game/game_layout.h"
+#include "patches/gui/game/hud_fixes.h"
 #include "patches/opengl/opengl_patch.h"
 
 
@@ -33,6 +34,7 @@ int dk2::CDefaultPlayerInterface::fun_402D00(uint16_t a2_playerSceneId) {
 
     this->f12AE = 1;
     loadFontByScreenWidth(this->cgui_manager.width);
+    patch::hud_fixes::onGameGuiInit(this->cgui_manager.width, this->cgui_manager.height);
     this->sub_419180_loadSmth();
     this->sub_40AC40();
     this->renderInfo_F08.clear();

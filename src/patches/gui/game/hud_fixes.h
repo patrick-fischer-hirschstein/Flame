@@ -22,6 +22,13 @@ namespace patch::hud_fixes {
     // that moves them out of the heart button on wide screens
     void patchGameLayout(dk2::WindowCfg **windows);
 
+    // called when the ingame GUI is created for a level
+    void onGameGuiInit(uint32_t screenWidth, uint32_t screenHeight);
+
+    // horizontal distance of a mouse position to the center of the minimap, in HUD units as
+    // the game expects it. false: use the calculation of the game
+    bool minimapClickOffsetX(int mouseX, uint32_t screenWidth, uint32_t screenHeight, int &offsetX);
+
     // called when the game selects an ingame font
     // baseSize: size at 640x480 (10, 14, 18), size: selected size for the current screen
     void onIngameFontSelected(uint32_t baseSize, uint32_t size);

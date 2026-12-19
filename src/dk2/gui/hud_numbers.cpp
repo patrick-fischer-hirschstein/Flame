@@ -1,17 +1,21 @@
 //
-// Numbers of the ingame HUD: counters, options sliders, mana box
+// Sprites of the ingame HUD: counters, options sliders, mana box, background of the bottom panel
 //
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include "dk2/CBridge.h"
+#include "dk2/CCamera.h"
 #include "dk2/CDefaultPlayerInterface.h"
 #include "dk2/CRenderInfo.h"
 #include "dk2/CWorld.h"
 #include "dk2/MyGameSession.h"
+#include "dk2/MyWindow.h"
 #include "dk2/button/CButton.h"
 #include "dk2/engine/CWorldEntry.h"
 #include "dk2/entities/CPlayer.h"
 #include "dk2/utils/AABB.h"
+#include "dk2/utils/Pos2i.h"
 #include "dk2/utils/Size2i.h"
 #include "dk2_functions.h"
 #include "dk2_globals.h"
@@ -25,6 +29,7 @@ namespace {
     // indices in CDefaultPlayerInterface::arr277
     constexpr int Sprite_ManaBoxLeft = 76;
     constexpr int Sprite_ManaBoxRight = 77;
+    constexpr int Sprite_PanelStone = 71;
     constexpr int Sprite_Minus = 106;
     constexpr int Sprite_SmallPlus = 214;  // of the tiny font of the mana income
 
@@ -221,4 +226,67 @@ void dk2::CDefaultPlayerInterface::fun_422BC0(CDefaultPlayerInterface *plif) {
         }
     }
     this->sub_422F60(0, 3);
+}
+
+// stone background of the bottom panel: tiles from the right edge of the minimap slot to the right
+void dk2::CDefaultPlayerInterface::sub_4224B0() {
+    if (this->f109 != 1) return;
+    int screenWidth = (int) this->cgui_manager.width;
+    int screenHeight = (int) this->cgui_manager.height;
+
+    Size2i tileUnits{0x120, 0x120};
+    Size2i tile;
+    this->cgui_manager.scaleSize(&tile, &tileUnits);
+    Size2i startUnits{0x1D8, 0x640};
+    Size2i start;
+    this->cgui_manager.scaleSize(&start, &startUnits);
+    if (tile.w <= 0) return;
+
+    SpriteDrawer drawer(this);
+    CWorldEntry *stone = &this->arr277[Sprite_PanelStone];
+    for (int x = start.w; x < screenWidth; x += tile.w) {
+        drawer.draw(stone, x, start.h, tile.w, tile.h, 9, nullptr);
+    }
+    if (patch::hud_fixes::isEnabled() && screenWidth * 3 > screenHeight * 4) {
+        // the minimap is a square scaled with the screen height, its slot grows with the width:
+        // wider than 4:3 the screen stays black between the minimap and the panel.
+        // continue the background behind the minimap. the last tile is narrowed to end at the left edge
+        for (int right = start.w; right > 0;) {
+            int width = right < tile.w ? right : tile.w;
+            right -= width;
+            drawer.draw(stone, right, start.h, width, tile.h, 9, nullptr);
+        }
+    }
+}
+
+// click on the minimap: remembers the clicked point relative to the center of the map disc
+void __cdecl dk2::CButton_handleLeftClick_41A2D0(int, int, CDefaultPlayerInterface *plif) {
+    // fields of CDefaultPlayerInterface::gap_138E
+#pragma pack(push, 1)
+    struct MinimapClick {
+        uint8_t mode;  // 138E
+        int f138F;
+        int offsetX;  // 1393
+        int offsetY;  // 1397
+        int cameraX;  // 139B
+        int cameraY;  // 139F
+    };
+#pragma pack(pop)
+    static_assert(offsetof(MinimapClick, cameraY) == 0x139F - 0x138E);
+    auto *click = (MinimapClick *) plif->gap_138E;
+
+    Pos2i mouse = *MyWindow_instance.getMousePos();
+    CCamera *camera = plif->pGameSession->pBridge->v_fD0_getCamera();
+    click->cameraX = camera->location.x.value + camera->locationOffset.x.value;
+    click->cameraY = camera->location.y.value + camera->locationOffset.y.value;
+
+    Pos2i units;
+    plif->cgui_manager.sub_52C5F0(&units, &mouse);
+    int offsetX = units.x - 0xF4;
+    patch::hud_fixes::minimapClickOffsetX(mouse.x, plif->cgui_manager.width, plif->cgui_manager.height, offsetX);
+    click->offsetX = offsetX;
+    click->offsetY = units.y - 0x690;
+    MyWindow_instance.static_getMouseF14();
+    click->f138F = 0;
+    CDefaultPlayerInterface_sub_41A410(plif);
 }
