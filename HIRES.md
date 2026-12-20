@@ -86,7 +86,8 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
   the minimap and the bottom panel on wide screens. The stone background of the panel continues
   behind the minimap now.
 
-All of them can be switched off together with `flame:hires:hud-fixes`.
+All of them can be switched off together with `flame:hires:hud-fixes`. The
+[readme](readme.md#before-and-after) shows them before and after.
 
 ### Sharper HUD textures
 

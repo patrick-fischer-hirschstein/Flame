@@ -32,7 +32,10 @@ Dungeon Keeper 2 version 1.7 without any patch:
 - The in-game fonts are enlarged for a screen width of 800 and 1024 only. Every other resolution
   gets the small fonts of 640x480 again.
 - The HUD is laid out for 4:3 and stretched to the screen. On a wide screen the digits of the
-  counters run into each other, the minimap hangs out of its frame and the menu titles are covered.
+  counters run into each other, the minimap hangs out of its frame, its buttons react next to
+  their picture and the menu titles are covered.
+- The textures of the HUD have at most 64x64 pixels. An icon is drawn three times as big at 1080p
+  and six times as big at 2160p.
 - The main menu always runs at 640x480 and is stretched to the screen.
 - Loading screen pictures exist for the seven resolutions only.
 
@@ -77,7 +80,7 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Resolution | Seven 4:3 modes in the menu. Other sizes have to be forced with `flame:game-res`, in some cases with registry edits. | Any resolution up to the desktop resolution. The graphics options of the main menu list the desktop resolution and common sizes with its aspect ratio. |
 | Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
 | In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
-| HUD | Overlapping digits, minimap out of its frame, covered menu titles and distorted sliders on wide screens. | Counters, sliders, mana box, options menus, key list and minimap fit. |
+| HUD | Overlapping digits, minimap out of its frame, buttons of the minimap that react next to their picture, covered menu titles, distorted sliders and bar ends on wide screens, text inputs with a box that is too low. | Counters, sliders, mana box, options menus, key list, minimap with its buttons, bar ends and text inputs fit. |
 | HUD textures | Icons of 64x64 pixels, blurry when they are drawn three to six times as big. | Loads upscaled png files in place of them and exports the textures of the own game for an upscaler. The upscaled files are not part of the build. |
 | Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
 | Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
@@ -92,8 +95,9 @@ are reimplemented inside Flame. Each point is described in [HIRES.md](HIRES.md).
 
 ## Before and after
 
-All pictures are screenshots at 1920x1080 with the German version of the game. The cut-outs show
-the pixels of the screenshot without any scaling; if they look resized, open the picture itself.
+The pictures are screenshots at 1920x1080 with the German version of the game, if nothing else is
+said. The cut-outs show the pixels of the screenshot without any scaling; if they look resized,
+open the picture itself.
 
 ### Main menu
 
@@ -128,8 +132,22 @@ Minimap and the panel next to it:
 
 ![Minimap before and after](doc/hires-4k/ingame-minimap-1to1.png)
 
-HUD textures doubled with an upscaler from the files of the own game, see
-[HIRES.md](HIRES.md#sharper-hud-textures):
+The buttons in the corners of the minimap. Before, the frame under the cursor is stretched and the
+sell button does not react on its picture:
+
+![Buttons of the minimap before and after](doc/hires-4k/ingame-minimap-buttons-1to1.png)
+
+The dark ends of the wooden bars:
+
+![Ends of the wooden bars before and after](doc/hires-4k/ingame-bar-ends-1to1.png)
+
+A text input with its box:
+
+![Text input before and after](doc/hires-4k/ingame-text-input-1to1.png)
+
+HUD textures doubled with an upscaler from the files of the own game, at 1920x1080 and at
+3840x2160. The upscaled files are not part of the build, [HIRES.md](HIRES.md#sharper-hud-textures)
+describes how to make them:
 
 ![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
 
