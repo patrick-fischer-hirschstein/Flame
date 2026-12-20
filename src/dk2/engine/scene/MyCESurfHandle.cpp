@@ -9,9 +9,11 @@
 #include "dk2/CEngineSurfaceScaler.h"
 #include "dk2_functions.h"
 #include "dk2_globals.h"
+#include "patches/upscaled_textures.h"
 
 
 void dk2::MyCESurfHandle::resolveSurface() {
+    patch::upscaled_textures::exportOnce();
     if (this->cesurf != nullptr) return;
     if ((this->reductionLevel_andFlags & 0x80) != 0) {
         this->create();
@@ -21,6 +23,12 @@ void dk2::MyCESurfHandle::resolveSurface() {
     char texName[256];
     sprintf(texName, "%sMM%d", f0_name, this->reductionLevel_andFlags & 7);
     int f24_reductionLevel = MyDirectDraw_instance_devTexture.reductionLevel;
+    if (patch::upscaled_textures::findReplacement(f0_name) != nullptr) {
+        // an upscaled png replaces the texture of the cache, it is loaded like a texture without cache entry
+        int EntryIdx = ((MyStringHashMap *)&MyStringHashMap_MyCESurfHandle_instance)->getEntryIdx(f0_name);
+        MyStringHashMap_MyCESurfHandle_instance.entries.buf[EntryIdx].value->loadPrescaled();
+        return;
+    }
     if (this->surfWidth8) {
         if (MyDirectDraw_instance_devTexture.reductionLevel <= (this->reductionLevel_andFlags & 7) || !this->nextByReduction) {
             this->cesurf = (CEngineSurface*) MyTextures_instance.loadCompressed(texName);
@@ -96,7 +104,8 @@ void dk2::MyCESurfHandle::loadPrescaled() {
         CEngineSurfaceScaler_instance.isScaled = 0;
         f4_value->reductionLevel_andFlags &= ~0x200u;
     } else {
-        MySurface *Png = static_CBridge_loadPng(surfName);
+        const char *replacement = patch::upscaled_textures::findReplacement(surfName);
+        MySurface *Png = static_CBridge_loadPng(replacement != nullptr ? replacement : surfName);
         CEngineSurfaceScaler_instance.convertCopyFrom(Png);
         this->surfWidth8 = Png->size.w;
         this->surfHeight8 = Png->size.h;
