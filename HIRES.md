@@ -9,6 +9,8 @@ what this branch adds. This file describes the additions in detail:
   wide resolutions. The camera fix and the idea of the font fix come from
   [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and are reimplemented
   inside Flame instead of a separate `dsound.dll` proxy
+- [sharper HUD textures](#sharper-hud-textures) from upscaled png files that are made from the files
+  of the own game
 - [any resolution up to the desktop resolution](#any-resolution-up-to-the-desktop-resolution),
   selectable in the [graphics options of the main menu](#resolution-switch-in-the-main-menu)
 - the [main menu in the game resolution](#main-menu-in-the-game-resolution), with scaled movies
@@ -76,11 +78,51 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
   view indicator were bigger than the frame and hung out of it to the right, the north marker
   circled around a point next to the center and clicks on the map were mapped with an offset. Disc,
   indicator, north marker and clicks use the scale of the frame now.
+- The four buttons in the corners of the minimap are painted with its frame, but their areas were
+  placed with the screen width. On wide screens the frame that lights up under the cursor was
+  stretched and shifted, and the two buttons on the right (sell, zoom) reacted only right of their
+  picture. The areas follow the frame now.
 - The panels next to the minimap are placed with the screen width, which left a black gap between
   the minimap and the bottom panel on wide screens. The stone background of the panel continues
   behind the minimap now.
 
 All of them can be switched off together with `flame:hires:hud-fixes`.
+
+### Sharper HUD textures
+
+The textures of the HUD are small. An icon of the room list has 64x64 pixels and is drawn three
+times as big at 1080p and six times as big at 2160p, so it gets blurry. The engine can not use
+textures with more than 128x128 pixels, but a texture with twice the size and clean edges already
+looks clearly sharper: icons, buttons, digits, frames and the stone background of the panel.
+
+![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
+
+The game has no such textures and this build does not contain any, because they would be derived
+from the graphics of the game. It brings the two parts that are needed to make them from the files
+of the own game:
+
+1. Set `export-hud-textures = true` in the section `[flame.hires]` of `flame/config.toml` and start
+   the game once. It writes the 536 HUD textures that can be doubled as png files into
+   `flame/texture-export` in the game folder. Set the option back to `false` afterwards.
+2. Double them with an upscaler into `Data/EngineTextures/upscaled`. Tested with
+   [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan), which takes about 20 seconds
+   on an integrated GPU. Run in the game folder:
+
+   ```
+   waifu2x-ncnn-vulkan -i flame/texture-export -o Data/EngineTextures/upscaled -n 1 -s 2
+   ```
+
+3. Start the game. A png in `Data/EngineTextures/upscaled` is used in place of the texture of the
+   same name.
+
+The file of the texture `GUI\Rooms\lair` is `gui~rooms~lair.png`: lower case, `~` in place of the
+backslash. Width and height have to be 16, 32, 64 or 128 pixels, other files are ignored. Textures
+that already have 128 pixels in one direction, like the wooden bars, the mana box and the
+talisman, are not exported and stay as they are. A classic filter like Lanczos does not help, it
+only makes the pixel grid of the source visible.
+
+Deleting the folder or `flame:hires:upscaled-textures = false` brings back the original textures.
+No game file is changed.
 
 ### Any resolution up to the desktop resolution
 
@@ -196,6 +238,10 @@ camera-ref-height = 768
 font-scale = 100
 # fixes of the in-game HUD numbers, menu titles and lists
 hud-fixes = true
+# use the png files of Data/EngineTextures/upscaled in place of the HUD textures
+upscaled-textures = true
+# write the HUD textures as png files into flame/texture-export, for an upscaler
+export-hud-textures = false
 # zoom limits in 1/4096 tiles, 0 keeps the value of the data file
 zoom-min = 8000
 zoom-max = 150000
@@ -213,6 +259,8 @@ menu-fullres = true
 | `flame:hires:camera-ref-height` | `768` | Above this screen height the vertical field of view stays the one of `<height * 4/3>x<height>`. |
 | `flame:hires:font-scale` | `100` | In-game font size in percent. `100` keeps the proportions of 1024x768, `0` disables the font fix. |
 | `flame:hires:hud-fixes` | `true` | HUD fixes for wide and high resolutions, see above. |
+| `flame:hires:upscaled-textures` | `true` | Use the png files of `Data/EngineTextures/upscaled` in place of the HUD textures of the same name. Without the folder nothing changes. |
+| `flame:hires:export-hud-textures` | `false` | Write the HUD textures as png files into `flame/texture-export`, see above. |
 | `flame:hires:zoom-min` | `8000` | Closest zoom level. |
 | `flame:hires:zoom-max` | `150000` | Farthest zoom level. |
 | `flame:hires:menu-resolutions` | `true` | Extended resolution list in the main menu. |
@@ -234,6 +282,10 @@ The main menu in the game resolution was tested at 3840x2160, 2560x1440, 1920x10
 control options, high scores, My Pet Dungeon, the multiplayer service list and the mission
 briefing, the intro movies, the loading screen, a skirmish started from the menu and the way back
 to the menu.
+
+The upscaled HUD textures were tested at 1920x1080 and 3840x2160 with all 536 exported textures
+doubled by waifu2x-ncnn-vulkan: game view, room and creature panels, the in-game options menus and
+files with a wrong size or content.
 
 Not tested: Windows, the Steam and disc versions, multiplayer (also its lobby in the main menu),
 text input fields of the main menu, languages other than German, long play sessions and desktops

@@ -78,6 +78,7 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
 | In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
 | HUD | Overlapping digits, minimap out of its frame, covered menu titles and distorted sliders on wide screens. | Counters, sliders, mana box, options menus, key list and minimap fit. |
+| HUD textures | Icons of 64x64 pixels, blurry when they are drawn three to six times as big. | Loads upscaled png files in place of them and exports the textures of the own game for an upscaler. The upscaled files are not part of the build. |
 | Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
 | Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
 | Zoom | Narrow range; Flame widens it a little. | Limits of 8000..150000 for every way to zoom, adjustable. |
@@ -126,6 +127,11 @@ Options menu: font, sliders and the room between the entries:
 Minimap and the panel next to it:
 
 ![Minimap before and after](doc/hires-4k/ingame-minimap-1to1.png)
+
+HUD textures doubled with an upscaler from the files of the own game, see
+[HIRES.md](HIRES.md#sharper-hud-textures):
+
+![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
 
 The whole screen. The camera shows the same height of the dungeon as at 1024x768 and more to the
 sides:
