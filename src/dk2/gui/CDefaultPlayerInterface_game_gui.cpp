@@ -12,6 +12,16 @@
 #include "patches/gui/game/hud_fixes.h"
 #include "patches/opengl/opengl_patch.h"
 
+namespace {
+
+    // the layout of the ingame GUI, adjusted to the size of the screen
+    dk2::WindowCfg **patchedGameLayout(dk2::CGuiManager &gui) {
+        dk2::WindowCfg **layout = game_layout();
+        patch::hud_fixes::onGameLayout(layout, gui.width, gui.height);
+        return layout;
+    }
+
+}
 
 int dk2::CDefaultPlayerInterface::fun_402D00(uint16_t a2_playerSceneId) {
     this->pCWorld = this->pGameSession->pWorld;
@@ -30,7 +40,7 @@ int dk2::CDefaultPlayerInterface::fun_402D00(uint16_t a2_playerSceneId) {
     ProbablyConsole_instance.clear();
 
     // this->cgui_manager.createElements(gameView, this);
-    this->cgui_manager.createElements(game_layout(), this);
+    this->cgui_manager.createElements(patchedGameLayout(this->cgui_manager), this);
 
     this->f12AE = 1;
     loadFontByScreenWidth(this->cgui_manager.width);
@@ -119,7 +129,7 @@ int dk2::CDefaultPlayerInterface::fun_402D00(uint16_t a2_playerSceneId) {
 int dk2::CDefaultPlayerInterface::fun_4098D0() {
     if (!this->f12AE) {
         // this->cgui_manager.createElements(gameView, this);
-        this->cgui_manager.createElements(game_layout(), this);
+        this->cgui_manager.createElements(patchedGameLayout(this->cgui_manager), this);
         this->sub_419180_loadSmth();
         this->cgui_manager.sub_52BC50(this);
         this->f12AE = 1;

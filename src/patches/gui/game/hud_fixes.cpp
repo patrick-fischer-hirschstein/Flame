@@ -15,6 +15,9 @@
 // use the screen width, the rest the screen height. Wider than 4:3 the disc is bigger than its
 // frame and hangs out of it, the view indicator and the north marker are drawn around a point
 // right of the center and clicks are mapped with the wrong center.
+// The four buttons in the corners of the minimap are painted with its frame, but their areas
+// are placed with the screen width: wider than 4:3 the hover frame is stretched and shifted, and
+// the two buttons on the right react only right of their picture.
 // The list of the key bindings has its columns at fixed pixel positions that fit the font of
 // 640x480. With bigger fonts the key names are printed over the action names.
 // The sliders of the ingame options are drawn with the height of the x scale, their knob with
@@ -38,6 +41,7 @@
 #include <tools/flame_config.h>
 #include <windows.h>
 #include <cstring>
+#include <vector>
 
 bool patch::hud_fixes::enabled = true;
 
@@ -53,6 +57,7 @@ namespace {
         "- columns of the key bindings list follow the font size\n"
         "- no black gap between the minimap and the bottom panel on wide screens\n"
         "- the minimap stays inside of its frame on wide screens\n"
+        "- the buttons of the minimap react and light up where they are painted on wide screens\n"
         "- mana and gold are right aligned in one line, mana income and upkeep stand left of the mana\n"
         "- sliders of the options keep their proportions on wide screens, the knob fills the bar\n"
         "- more room between the entries of the options menus, icons in a line with the text\n"
@@ -228,6 +233,7 @@ namespace {
     //   CDefaultPlayerInterface::fun_41EDC0 (north marker)
     //     0041EE96 mov [esp+18h], 0F4h ; center
     constexpr int Minimap_FrameLeft = 20;
+    constexpr int Minimap_WindowId = 20;  // GWID_ActivePanel_MiniMap
     constexpr int Minimap_Center = 0xF4;
     constexpr Operand minimapDiscLeft {0x0041C76B, {0xC7, 0x44, 0x24, 0x3C}, 4, 0x20};
     constexpr Operand minimapCorners[] = {
@@ -285,6 +291,34 @@ void patch::hud_fixes::onGameGuiInit(uint32_t screenWidth, uint32_t screenHeight
     for (const auto &point : minimapPoints) {
         setOperand(point, fix ? minimapX(point.value, screenWidth, screenHeight) : point.value);
     }
+}
+
+void patch::hud_fixes::onGameLayout(dk2::WindowCfg **windows, uint32_t screenWidth, uint32_t screenHeight) {
+    // A button reacts to the cursor in a part of its area that is given by an offset and a size.
+    // getScreenAABB moves the areas of the corner buttons of the minimap into its frame,
+    // the parts have to shrink with them
+    struct Part { dk2::ButtonCfg *cfg; uint16_t offset; uint16_t width; };
+    static std::vector<Part> parts;  // with the original values
+    if (parts.empty()) {
+        for (dk2::WindowCfg **it = windows; (*it)->idx != -1; ++it) {
+            if ((*it)->idx != Minimap_WindowId || (*it)->pButtonCfg_list == nullptr) continue;
+            for (dk2::ButtonCfg *cfg = (*it)->pButtonCfg_list; cfg->idx != 0xFFFFFFFF; ++cfg) {
+                if (cfg->renderFun != (void *) &dk2::CButton_render_4129E0) continue;
+                parts.push_back({cfg, cfg->x_offs, cfg->width});
+            }
+        }
+    }
+    bool fix = isEnabled() && screenWidth != 0 && screenHeight != 0 && isWiderThan4to3(screenWidth, screenHeight);
+    for (const Part &part : parts) {
+        part.cfg->x_offs = (uint16_t) (fix ? yUnitsAsX(part.offset, screenWidth, screenHeight) : part.offset);
+        part.cfg->width = (uint16_t) (fix ? yUnitsAsX(part.width, screenWidth, screenHeight) : part.width);
+    }
+}
+
+int patch::hud_fixes::minimapButtonX(int units, uint32_t screenWidth, uint32_t screenHeight) {
+    if (!isEnabled() || screenWidth == 0 || screenHeight == 0) return units;
+    if (!isWiderThan4to3(screenWidth, screenHeight)) return units;
+    return minimapX(units, screenWidth, screenHeight);
 }
 
 bool patch::hud_fixes::minimapClickOffsetX(int mouseX, uint32_t screenWidth, uint32_t screenHeight, int &offsetX) {

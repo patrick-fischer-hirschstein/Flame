@@ -31,8 +31,15 @@ namespace patch::hud_fixes {
     // boxHeight: height of the text line of the entry in pixels
     int menuIconOffsetY(int boxHeight);
 
+    // called with the layout of the ingame GUI before its windows are created for a level
+    void onGameLayout(dk2::WindowCfg **windows, uint32_t screenWidth, uint32_t screenHeight);
+
     // called when the ingame GUI is created for a level
     void onGameGuiInit(uint32_t screenWidth, uint32_t screenHeight);
+
+    // x of an edge of a button of the minimap window in HUD units, so that the button keeps its
+    // place in the frame of the minimap. unchanged up to 4:3
+    int minimapButtonX(int units, uint32_t screenWidth, uint32_t screenHeight);
 
     // horizontal distance of a mouse position to the center of the minimap, in HUD units as
     // the game expects it. false: use the calculation of the game

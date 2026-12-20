@@ -4,6 +4,21 @@
 #include "dk2/button/CButton.h"
 #include "dk2/utils/AABB.h"
 #include "dk2/gui/CWindow.h"
+#include "dk2/gui/CGuiManager.h"
+#include "dk2/gui/game/game_layout.h"
+#include "dk2_functions.h"
+#include "patches/gui/game/hud_fixes.h"
+
+namespace {
+
+    // one of the four buttons in the corners of the minimap of the game
+    // the map itself keeps its area: with the x scale it covers the whole disc on wide screens
+    bool isMinimapCornerButton(dk2::CButton *btn) {
+        if (btn->f51_pWindow->f40_id != GWID_ActivePanel_MiniMap) return false;
+        return (void *) btn->f24_renderFun == (void *) &dk2::CButton_render_4129E0;
+    }
+
+}
 
 dk2::AABB *dk2::CButton::getScreenAABB(AABB *out) {
 
@@ -31,6 +46,12 @@ dk2::AABB *dk2::CButton::getScreenAABB(AABB *out) {
     } else {
         minY = winPos.minY + this->pos.y;
         maxY = winPos.minY + thisBottom;
+    }
+    if (isMinimapCornerButton(this)) {
+        // the frame of the minimap is a square scaled with the screen height
+        CGuiManager *gui = this->f51_pWindow->f4A_c_gui_manager;
+        minX = patch::hud_fixes::minimapButtonX(minX, gui->width, gui->height);
+        maxX = patch::hud_fixes::minimapButtonX(maxX, gui->width, gui->height);
     }
     *out = AABB {minX, minY, maxX, maxY};
     return out;
