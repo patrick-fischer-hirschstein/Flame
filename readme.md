@@ -16,6 +16,7 @@ Everything Flame does is kept. This fork only adds to it, and its additions can 
 `flame/config.toml`.
 
 - **Download:** [releases of this fork](../../releases)
+- **Sharper icons with one click:** [the button in the launcher](#sharper-hud-textures-with-one-click)
 - **All details and options:** [HIRES.md](HIRES.md)
 - **Problems with this fork:** please report them in the [issues of this fork](../../issues), not to
   the Flame project
@@ -81,7 +82,7 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
 | In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
 | HUD | Overlapping digits, minimap out of its frame, buttons of the minimap that react next to their picture, covered menu titles, distorted sliders and bar ends on wide screens, text inputs with a box that is too low. | Counters, sliders, mana box, options menus, key list, minimap with its buttons, bar ends and text inputs fit. |
-| HUD textures | Icons of 64x64 pixels, blurry when they are drawn three to six times as big. | Loads upscaled png files in place of them and exports the textures of the own game for an upscaler. The upscaled files are not part of the build. |
+| HUD textures | Icons of 64x64 pixels, blurry when they are drawn three to six times as big. | [A button in the launcher](#sharper-hud-textures-with-one-click) doubles them with an AI upscaler from the files of the own game. |
 | Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
 | Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
 | Zoom | Narrow range; Flame widens it a little. | Limits of 8000..150000 for every way to zoom, adjustable. |
@@ -92,6 +93,26 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 No game file is changed by any of this. The high resolution fixes for the camera and the idea of
 the font fix come from [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and
 are reimplemented inside Flame. Each point is described in [HIRES.md](HIRES.md).
+
+## Sharper HUD textures with one click
+
+The icons, buttons and frames of the game are small pictures from 1999. The launcher that opens
+before the game has a button that doubles 536 of them with the AI upscaler
+[waifu2x](https://github.com/nihui/waifu2x-ncnn-vulkan):
+
+![HUD textures before and after, enlarged twice](doc/hires-4k/hud-textures-2x.png)
+
+![The button of the launcher: create, progress, on](doc/hires-4k/launcher-hud-textures.png)
+
+- It is done once and takes about half a minute on an integrated GPU. A click on the running button
+  cancels it.
+- Afterwards the same button switches between the original and the sharper textures.
+- It needs a graphics card with Vulkan. Without one nothing changes and the game stays as it is.
+- The textures are made on your computer from your own game. The download contains the upscaler, but
+  no graphics of the game, and no game file is changed.
+
+How it works, and how to use another upscaler, is described in
+[HIRES.md](HIRES.md#sharper-hud-textures).
 
 ## Before and after
 
@@ -145,9 +166,8 @@ A text input with its box:
 
 ![Text input before and after](doc/hires-4k/ingame-text-input-1to1.png)
 
-HUD textures doubled with an upscaler from the files of the own game, at 1920x1080 and at
-3840x2160. The upscaled files are not part of the build, [HIRES.md](HIRES.md#sharper-hud-textures)
-describes how to make them:
+HUD textures doubled by the [button in the launcher](#sharper-hud-textures-with-one-click), at
+1920x1080 and at 3840x2160:
 
 ![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
 
@@ -161,7 +181,9 @@ sides:
 1. Download the zip file of the newest [release of this fork](../../releases).
 2. Make a backup of the `PATCH.dll` in your Dungeon Keeper 2 directory.
 3. Extract `PATCH.dll` and the `flame` directory into the game directory. `Data` is optional.
-4. Start `DKII-DX.exe` and pick your resolution in `Options -> Graphics Options -> Resolution`.
+4. Start `DKII-DX.exe`. For sharper icons click `Sharper HUD textures: create` in the launcher and
+   wait until it says `on`.
+5. Click `Play` and pick your resolution in `Options -> Graphics Options -> Resolution`.
 
 An existing `flame/config.toml` can stay. Notes for Linux (Wine / Proton), all options and the build
 are described in [HIRES.md](HIRES.md).

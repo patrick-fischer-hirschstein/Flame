@@ -9,8 +9,8 @@ what this branch adds. This file describes the additions in detail:
   wide resolutions. The camera fix and the idea of the font fix come from
   [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and are reimplemented
   inside Flame instead of a separate `dsound.dll` proxy
-- [sharper HUD textures](#sharper-hud-textures) from upscaled png files that are made from the files
-  of the own game
+- [sharper HUD textures](#sharper-hud-textures), made from the files of the own game with a button in
+  the launcher
 - [any resolution up to the desktop resolution](#any-resolution-up-to-the-desktop-resolution),
   selectable in the [graphics options of the main menu](#resolution-switch-in-the-main-menu)
 - the [main menu in the game resolution](#main-menu-in-the-game-resolution), with scaled movies
@@ -99,15 +99,33 @@ looks clearly sharper: icons, buttons, digits, frames and the stone background o
 ![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
 
 The game has no such textures and this build does not contain any, because they would be derived
-from the graphics of the game. It brings the two parts that are needed to make them from the files
-of the own game:
+from the graphics of the game. They are made from the files of the own game instead.
+
+**With the button of the launcher.** `Sharper HUD textures: create` does everything in one go:
+
+![The button of the launcher: create, progress, on](doc/hires-4k/launcher-hud-textures.png)
+
+- It reads the 536 HUD textures that can be doubled from `DK2TextureCache`, runs the upscaler in
+  `flame/waifu2x` and puts the results into `Data/EngineTextures/upscaled`. The game does not have to
+  be started for it. Half a minute on an integrated GPU, `Play` is locked for that time.
+- Only missing files are made. A file that is already in the folder is never replaced, so textures
+  of your own are safe. Delete the folder to make all of them again.
+- When all files are there the button switches `flame:hires:upscaled-textures` on and off.
+- The upscaler needs a graphics card with Vulkan. If it fails the button says so, its tooltip gives
+  the reason and the output of the upscaler is in `flame/texture-upscale.log`. Wine may show a crash
+  message of the upscaler in addition, it can be closed.
+- `flame/waifu2x` is a part of the Windows release 20250915 of
+  [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan) by nihui (MIT license): the
+  program, `vcomp140.dll` and the two files `models-cunet/noise1_scale2.0x_model`. Without the
+  folder the button is gray, everything else works.
+
+**By hand**, for example with another upscaler:
 
 1. Set `export-hud-textures = true` in the section `[flame.hires]` of `flame/config.toml` and start
    the game once. It writes the 536 HUD textures that can be doubled as png files into
    `flame/texture-export` in the game folder. Set the option back to `false` afterwards.
-2. Double them with an upscaler into `Data/EngineTextures/upscaled`. Tested with
-   [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan), which takes about 20 seconds
-   on an integrated GPU. Run in the game folder:
+2. Double them with an upscaler into `Data/EngineTextures/upscaled`. With waifu2x
+   installed on the system, run in the game folder:
 
    ```
    waifu2x-ncnn-vulkan -i flame/texture-export -o Data/EngineTextures/upscaled -n 1 -s 2
@@ -123,7 +141,8 @@ talisman, are not exported and stay as they are. A classic filter like Lanczos d
 only makes the pixel grid of the source visible.
 
 Deleting the folder or `flame:hires:upscaled-textures = false` brings back the original textures.
-No game file is changed.
+No game file is changed. With a reduced texture quality of the game (`Texture_Reduction_Level` above
+0) some of the upscaled textures are drawn in the small size again.
 
 ### Any resolution up to the desktop resolution
 
@@ -217,6 +236,9 @@ Notes for Linux (Wine / Proton):
 - On the first start Flame may ask you to set the registry value `VideoMemorySize` for
   `DKII-DX.exe`. Do that and start the game again. This is standard Flame behaviour.
 - The launcher window of Flame can be skipped with the start argument `-skip-launcher`.
+- If the game closes under Proton right after the progress bars of the loader, the launcher could not be
+  opened. It uses Direct3D 9, which needs a working 32 bit Vulkan driver there. `Failed to create Vulkan
+  instance` in the log of Proton is the sign for it.
 
 ## Configuration
 
@@ -286,7 +308,9 @@ to the menu.
 
 The upscaled HUD textures were tested at 1920x1080 and 3840x2160 with all 536 exported textures
 doubled by waifu2x-ncnn-vulkan: game view, room and creature panels, the in-game options menus and
-files with a wrong size or content.
+files with a wrong size or content. The button of the launcher was tested under Wine: making all
+files, making missing ones, cancelling, closing the launcher in between, switching on and off, and a
+system without Vulkan. Making all files was also tested under Proton.
 
 Not tested: Windows, the Steam and disc versions, multiplayer (also its lobby in the main menu),
 text input fields of the main menu, languages other than German, long play sessions and desktops
@@ -298,6 +322,8 @@ with a 4:3 aspect ratio.
 - [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 (Cedric Mössner), MIT
   license. The camera fix and the idea of the font fix are ported from it. The license text is in
   [third_party/dk2hires-LICENSE](third_party/dk2hires-LICENSE).
+- [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan) by nihui, MIT license, the
+  upscaler in `flame/waifu2x`. Its license is in the same folder
 
 Dungeon Keeper 2 is a product of Bullfrog Productions / Electronic Arts. You need your own copy of
 the game.

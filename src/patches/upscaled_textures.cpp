@@ -4,8 +4,8 @@
 // The textures of the HUD are small: an icon is 64x64 pixels and is drawn three times as big
 // at 1080p, six times at 2160p. The engine can not use textures above 128x128, but a texture
 // with twice the size and clean edges already looks a lot sharper.
-// The game has no such textures and this patch does not bring them. It gives the two parts
-// that are needed to make them from the files of the own game:
+// The game has no such textures and this patch does not bring them, they are made from the files
+// of the own game. The button of the launcher does it in one go (Upscaler). The single steps are:
 // - flame:hires:export-hud-textures writes the HUD textures that can be doubled as png files
 //   into flame\texture-export
 // - an upscaler of the user makes the doubled files, for example
@@ -18,14 +18,10 @@
 // see dk2/engine/scene/MyCESurfHandle.cpp
 //
 #include "upscaled_textures.h"
-#include <dk2/CEngineSurface.h>
-#include <dk2/CEngineSurfaceBase.h>
-#include <dk2/CEngineSurfaceScaler.h>
-#include <dk2/MyStringHashMap_entry.h>
-#include <dk2/MyTextures.h>
 #include <dk2/resources/MyResources.h>
 #include <dk2_functions.h>
 #include <dk2_globals.h>
+#include <patches/alternative_resources.h>
 #include <patches/logging.h>
 #include <tools/flame_config.h>
 #include <windows.h>
@@ -62,7 +58,16 @@ namespace {
     constexpr char Texture_Level0[] = "MM0";
     // the engine reduces a texture with more than 128 pixels, so only these can be doubled
     constexpr int Export_MaxSize = 64;
-    constexpr int Scratch_Width = 128;  // width of the 8a8r8g8b surfaces of the scaler
+
+    // the upscaler for the button of the launcher, see HIRES.md for where it comes from
+    constexpr char Program_Dir[] = "flame\\waifu2x";
+    constexpr char Program_Name[] = "waifu2x-ncnn-vulkan.exe";
+    constexpr char Log_Name[] = "texture-upscale.log";
+    // folders inside of flame, they only exist while the upscaler runs
+    constexpr char Work_Input[] = "texture-work-in";
+    constexpr char Work_Output[] = "texture-work-out";
+    constexpr char No_Vulkan[] = "The upscaler made no files. It needs a graphics card with Vulkan";
+    constexpr DWORD Stall_Milliseconds = 120000;  // without a new file. one takes less than a second
 
     // gui~rooms~lair for GUI\Rooms\lair
     std::string flatName(const char *textureName, size_t length) {
@@ -159,21 +164,88 @@ namespace {
         }
     };
 
-    bool exportTexture(const char *cacheName, const std::string &path) {
-        using namespace dk2;
-        auto *surf = (CEngineSurface *) MyTextures_instance.loadCompressed((char *) cacheName);
-        if (surf == nullptr) return false;
-        int width = surf->width;
-        int height = surf->height;
-        bool written = false;
-        if (width > 0 && height > 0 && width <= Export_MaxSize && height <= Export_MaxSize) {
-            auto *scratch = (CEngineSurfaceBase *) CEngineSurfaceScaler_instance.orig_128x128_8a8r8g8b;
-            scratch->paintSurf(surf, 0, 0);
-            auto *pixels = (const uint32_t *) scratch->v_lockBuf();
+    std::string cacheFile(const char *name) {
+        std::string relative = std::string("DK2TextureCache\\") + name;
+        char replaced[MAX_PATH];
+        if (patch::alternative_resources::tryUse(replaced, sizeof(replaced), relative.c_str())) return replaced;
+        return dk2::fs_getExeDir() + relative;
+    }
+
+    // The texture cache of the game. It is read here without the engine, because the launcher
+    // needs it before the engine is started. Only the decoder of the game is used
+    struct TextureCache {
+        struct Entry {
+            std::string name;  // without the level
+            uint32_t offset;
+            int width;
+            int height;
+            uint32_t size;
+        };
+        FILE *data = nullptr;
+        std::vector<Entry> entries;  // HUD textures that can be doubled
+
+        TextureCache() = default;
+        TextureCache(const TextureCache &) = delete;
+        TextureCache &operator=(const TextureCache &) = delete;
+        ~TextureCache() { if (data != nullptr) fclose(data); }
+
+        bool open() {
+            std::vector<uint8_t> dir;
+            FILE *file = fopen(cacheFile("EngineTextures.dir").c_str(), "rb");
+            if (file == nullptr) return false;
+            uint8_t block[4096];
+            for (size_t got; (got = fread(block, 1, sizeof(block), file)) > 0;) dir.insert(dir.end(), block, block + got);
+            fclose(file);
+            // TCHC, size, version, count, then name with a 0 at the end and offset for every texture
+            constexpr size_t Header_Size = 16;
+            if (dir.size() < Header_Size || memcmp(dir.data(), "TCHC", 4) != 0) return false;
+            data = fopen(cacheFile("EngineTextures.dat").c_str(), "rb");
+            if (data == nullptr) return false;
+
+            const size_t prefixLength = strlen(Texture_Prefix);
+            const size_t levelLength = strlen(Texture_Level0);
+            for (size_t pos = Header_Size; pos < dir.size();) {
+                const char *name = (const char *) dir.data() + pos;
+                size_t length = strnlen(name, dir.size() - pos);
+                pos += length + 1;
+                if (pos + 4 > dir.size()) break;
+                uint32_t offset;
+                memcpy(&offset, dir.data() + pos, 4);
+                pos += 4;
+                if (length <= prefixLength + levelLength) continue;
+                if (_strnicmp(name, Texture_Prefix, prefixLength) != 0) continue;
+                if (strcmp(name + length - levelLength, Texture_Level0) != 0) continue;
+                uint32_t header[3];  // width, height, size of the compressed data
+                if (fseek(data, (long) offset, SEEK_SET) != 0) continue;
+                if (fread(header, 1, sizeof(header), data) != sizeof(header)) continue;
+                if (header[0] == 0 || header[1] == 0 || header[0] > Export_MaxSize || header[1] > Export_MaxSize) continue;
+                if (header[2] < 9 || header[2] > 0x100000) continue;
+                entries.push_back({
+                    std::string(name, length - levelLength), offset + (uint32_t) sizeof(header),
+                    (int) header[0], (int) header[1], header[2]
+                });
+            }
+            return !entries.empty();
+        }
+
+        bool writePng(const Entry &entry, const std::string &path) {
+            std::vector<uint8_t> packed(entry.size + 16);  // the decoder reads whole words
+            if (fseek(data, (long) entry.offset, SEEK_SET) != 0) return false;
+            if (fread(packed.data(), 1, entry.size, data) != entry.size) return false;
+            // The decoder works in blocks of 8x8.
+            // It keeps the masks of the last call and only compares red and green with them. Red and blue
+            // are swapped here against the surfaces of the engine, so the engine sets its own masks again
+            const int stride = (entry.width + 7) & ~7;
+            const int lines = (entry.height + 7) & ~7;
+            std::vector<uint32_t> pixels((size_t) stride * lines);
+            dk2::tqia_init(0x000000FF, 0x0000FF00, 0x00FF0000, (int) 0xFF000000);
+            dk2::tqia_decompressJpeg(
+                packed.data(), (uint16_t *) pixels.data(), stride * 4, (uint32_t) entry.width, (uint32_t) entry.height
+            );
             bool hasAlpha = false;
-            for (int y = 0; y < height && !hasAlpha; ++y) {
-                for (int x = 0; x < width; ++x) {
-                    if ((pixels[y * Scratch_Width + x] >> 24) != 0xFF) {
+            for (int y = 0; y < entry.height && !hasAlpha; ++y) {
+                for (int x = 0; x < entry.width; ++x) {
+                    if ((pixels[y * stride + x] >> 24) != 0xFF) {
                         hasAlpha = true;
                         break;
                     }
@@ -181,27 +253,68 @@ namespace {
             }
             int channels = hasAlpha ? 4 : 3;
             std::vector<uint8_t> rows;
-            rows.reserve((size_t) height * (width * channels + 1));
-            for (int y = 0; y < height; ++y) {
+            rows.reserve((size_t) entry.height * (entry.width * channels + 1));
+            for (int y = 0; y < entry.height; ++y) {
                 rows.push_back(0);
-                for (int x = 0; x < width; ++x) {
-                    uint32_t argb = pixels[y * Scratch_Width + x];
-                    rows.push_back((uint8_t) (argb >> 16));
-                    rows.push_back((uint8_t) (argb >> 8));
-                    rows.push_back((uint8_t) argb);
-                    if (hasAlpha) rows.push_back((uint8_t) (argb >> 24));
+                for (int x = 0; x < entry.width; ++x) {
+                    uint32_t abgr = pixels[y * stride + x];
+                    for (int c = 0; c < channels; ++c) rows.push_back((uint8_t) (abgr >> (8 * c)));
                 }
             }
             PngWriter png;
-            png.write(width, height, channels, rows);
+            png.write(entry.width, entry.height, channels, rows);
             FILE *file = fopen(path.c_str(), "wb");
-            if (file != nullptr) {
-                written = fwrite(png.out.data(), 1, png.out.size(), file) == png.out.size();
-                fclose(file);
-            }
+            if (file == nullptr) return false;
+            bool written = fwrite(png.out.data(), 1, png.out.size(), file) == png.out.size();
+            return fclose(file) == 0 && written;
         }
-        surf->v_scalar_destructor(1);
-        return written;
+    };
+
+    std::string pngName(const std::string &textureName) {
+        return flatName(textureName.c_str(), textureName.size()) + ".png";
+    }
+
+    std::string replacementDir() {
+        return std::string(dk2::fs_getExeDir()) + "Data\\EngineTextures\\" + Replacement_Dir;
+    }
+
+    bool fileExists(const std::string &path) {
+        DWORD attributes = GetFileAttributesA(path.c_str());
+        return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+    }
+
+    // removes the png files of a folder this patch made, and the folder if it is empty then
+    void removePngDir(const std::string &dir) {
+        WIN32_FIND_DATAA found;
+        HANDLE find = FindFirstFileA((dir + "\\*.png").c_str(), &found);
+        if (find != INVALID_HANDLE_VALUE) {
+            do {
+                if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) DeleteFileA((dir + "\\" + found.cFileName).c_str());
+            } while (FindNextFileA(find, &found));
+            FindClose(find);
+        }
+        RemoveDirectoryA(dir.c_str());
+    }
+
+    bool logTells(const std::string &path, std::initializer_list<const char *> texts) {
+        FILE *file = fopen(path.c_str(), "rb");
+        if (file == nullptr) return false;
+        char content[4096];  // the problems with the driver come first
+        size_t size = fread(content, 1, sizeof(content) - 1, file);
+        fclose(file);
+        content[size] = 0;
+        for (const char *text : texts) if (strstr(content, text) != nullptr) return true;
+        return false;
+    }
+
+    int countPngs(const std::string &dir) {
+        int count = 0;
+        WIN32_FIND_DATAA found;
+        HANDLE find = FindFirstFileA((dir + "\\*.png").c_str(), &found);
+        if (find == INVALID_HANDLE_VALUE) return 0;
+        do ++count; while (FindNextFileA(find, &found));
+        FindClose(find);
+        return count;
     }
 
 }
@@ -224,21 +337,160 @@ void patch::upscaled_textures::exportOnce() {
     done = true;
     if (!*o_exportHudTextures) return;
 
-    std::string dir = std::string(dk2::MyResources_instance.executableDir) + Export_Dir;
+    std::string dir = std::string(dk2::fs_getExeDir()) + Export_Dir;
     CreateDirectoryA(dir.c_str(), nullptr);
-    auto &entries = dk2::MyTextures_instance.texNameToFileOffsetMap.entries;
-    const size_t prefixLength = strlen(Texture_Prefix);
-    const size_t levelLength = strlen(Texture_Level0);
+    TextureCache cache;
+    if (!cache.open()) {
+        patch::log::err("failed to read the texture cache for the export");
+        return;
+    }
     int count = 0;
-    for (uint32_t i = 0; i < entries.maxCount; ++i) {
-        const char *name = entries.buf[i].name;
-        if (name == nullptr) continue;
-        size_t length = strlen(name);
-        if (length <= prefixLength + levelLength) continue;
-        if (_strnicmp(name, Texture_Prefix, prefixLength) != 0) continue;
-        if (strcmp(name + length - levelLength, Texture_Level0) != 0) continue;
-        std::string path = dir + "\\" + flatName(name, length - levelLength) + ".png";
-        if (exportTexture(name, path)) ++count;
+    for (auto &entry : cache.entries) {
+        if (cache.writePng(entry, dir + "\\" + pngName(entry.name))) ++count;
     }
     patch::log::dbg("exported %d HUD textures to %s", count, dir.c_str());
+}
+
+patch::upscaled_textures::Upscaler::Upscaler() {
+    refresh();
+}
+
+patch::upscaled_textures::Upscaler::~Upscaler() {
+    cancel();
+    if (_worker.joinable()) _worker.join();
+}
+
+void patch::upscaled_textures::Upscaler::refresh() {
+    total = 0;
+    present = 0;
+    TextureCache cache;
+    if (cache.open()) {
+        total = (int) cache.entries.size();
+        std::string dir = replacementDir() + "\\";
+        for (auto &entry : cache.entries) {
+            if (fileExists(dir + pngName(entry.name))) ++present;
+        }
+    }
+    hasProgram = fileExists(std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Program_Name);
+}
+
+void patch::upscaled_textures::Upscaler::start() {
+    if (_state == Running) return;
+    if (_worker.joinable()) _worker.join();
+    _cancel = false;
+    _done = 0;
+    _todo = 0;
+    _error.clear();
+    _state = Running;
+    _worker = std::thread([this] {
+        std::string error = run();
+        _error = error;
+        _state = error.empty() ? Finished : _cancel ? Idle : Failed;
+    });
+}
+
+void patch::upscaled_textures::Upscaler::cancel() {
+    _cancel = true;
+}
+
+bool patch::upscaled_textures::Upscaler::isEnabled() {
+    return *o_upscaledTextures;
+}
+
+void patch::upscaled_textures::Upscaler::setEnabled(bool value) {
+    o_upscaledTextures.set(value);
+    flame_config::save();
+}
+
+// Runs in the thread of the worker. The program gets paths relative to the flame folder, because it may
+// not understand a game folder with letters outside of ascii
+std::string patch::upscaled_textures::Upscaler::run() {
+    const std::string flameDir = std::string(dk2::fs_getExeDir()) + "flame";
+    const std::string inputDir = flameDir + "\\" + Work_Input;
+    const std::string outputDir = flameDir + "\\" + Work_Output;
+    const std::string targetDir = replacementDir();
+    struct Cleanup {
+        const std::string &input, &output;
+        ~Cleanup() { removePngDir(input); removePngDir(output); }
+    } cleanup{inputDir, outputDir};
+    removePngDir(inputDir);  // rest of a run that was killed
+    removePngDir(outputDir);
+    CreateDirectoryA(inputDir.c_str(), nullptr);
+    CreateDirectoryA(outputDir.c_str(), nullptr);
+    CreateDirectoryA((std::string(dk2::fs_getExeDir()) + "Data\\EngineTextures").c_str(), nullptr);
+    CreateDirectoryA(targetDir.c_str(), nullptr);
+
+    std::vector<std::string> names;
+    {
+        TextureCache cache;
+        if (!cache.open()) return "The texture cache of the game was not found";
+        for (auto &entry : cache.entries) {
+            if (_cancel) return "Cancelled";
+            std::string name = pngName(entry.name);
+            if (fileExists(targetDir + "\\" + name)) continue;  // never replaces a file of the user
+            if (!cache.writePng(entry, inputDir + "\\" + name)) return "Failed to write " + inputDir + "\\" + name;
+            names.push_back(name);
+        }
+    }
+    if (names.empty()) return "";
+    _todo = (int) names.size();
+
+    SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
+    HANDLE log = CreateFileA(
+        (flameDir + "\\" + Log_Name).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
+        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr
+    );
+    STARTUPINFOA startup{};
+    startup.cb = sizeof(startup);
+    if (log != INVALID_HANDLE_VALUE) {
+        startup.dwFlags = STARTF_USESTDHANDLES;
+        startup.hStdOutput = log;
+        startup.hStdError = log;
+    }
+    std::string program = std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Program_Name;
+    std::string command = "\"" + program + "\" -i " + Work_Input + " -o " + Work_Output + " -n 1 -s 2 -m waifu2x\\models-cunet";
+    PROCESS_INFORMATION process{};
+    // a missing vulkan driver should end up in the launcher and not in a message box
+    UINT oldMode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    BOOL started = CreateProcessA(
+        program.c_str(), command.data(), nullptr, nullptr, log != INVALID_HANDLE_VALUE,
+        CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, nullptr, flameDir.c_str(), &startup, &process
+    );
+    SetErrorMode(oldMode);
+    if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
+    if (!started) return "Failed to start " + program;
+    // without vulkan the program crashes, and the crash dialog of wine keeps the process alive
+    const std::string logPath = flameDir + "\\" + Log_Name;
+    std::string failure;
+    DWORD lastProgress = GetTickCount();
+    while (WaitForSingleObject(process.hProcess, 200) == WAIT_TIMEOUT) {
+        int count = countPngs(outputDir);
+        if (count != _done) {
+            _done = count;
+            lastProgress = GetTickCount();
+        }
+        if (count == 0 && logTells(logPath, {"vkCreateInstance failed", "invalid gpu device"})) failure = No_Vulkan;
+        else if (GetTickCount() - lastProgress > Stall_Milliseconds) failure = "The upscaler stopped working";
+        if (_cancel || !failure.empty()) {
+            TerminateProcess(process.hProcess, 1);
+            WaitForSingleObject(process.hProcess, 5000);
+            break;
+        }
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    if (_cancel) return "Cancelled";
+    if (!failure.empty()) return failure + ". See flame\\" + Log_Name;
+
+    // the exit code is not enough: the program returns 0 for files it could not write
+    int missing = 0;
+    for (auto &name : names) {
+        std::string result = outputDir + "\\" + name;
+        if (!isUsablePng(result) || !MoveFileA(result.c_str(), (targetDir + "\\" + name).c_str())) ++missing;
+    }
+    if (missing == (int) names.size()) {
+        return std::string(No_Vulkan) + ". See flame\\" + Log_Name;
+    }
+    if (missing != 0) return std::to_string(missing) + " textures could not be made. See flame\\" + Log_Name;
+    return "";
 }

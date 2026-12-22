@@ -10,6 +10,7 @@
 #include "MyTimer.h"
 #include "alt_res_section.h"
 #include "options_section.h"
+#include "patches/upscaled_textures.h"
 #include "patches/welcome_window/resources/resources.h"
 #include "tools/bug_hunter/MyVersionInfo.h"
 #include "tools/last_error.h"
@@ -58,6 +59,7 @@ struct WelcomeWindow {
     bool DDrawCompat_detected = false;
 
     AltResSection _altRes;
+    patch::upscaled_textures::Upscaler _upscaler;
 
     WelcomeWindow(ImGuiIO& io, ImVec4 &clear_color, bool &done, patch::welcome_window::welcome_data_t& data) :
         io(io), clear_color(clear_color), done(done), _data(data), _altRes(_opt) {
@@ -330,13 +332,81 @@ struct WelcomeWindow {
         ImGui::PopStyleVar();
     }
 
+    // one button for the whole way to the sharper HUD textures: it shows the state and does the next step
+    void upscaler_tick(ImVec2 size) {
+        using patch::upscaled_textures::Upscaler;
+        static Upscaler::State lastState = Upscaler::Idle;
+        Upscaler::State state = _upscaler.state();
+        if(state != lastState) {
+            if(state != Upscaler::Running) _upscaler.refresh();
+            lastState = state;
+        }
+
+        char text[128];
+        if(state == Upscaler::Running) {
+            int todo = _upscaler.todo();
+            if(todo == 0) snprintf(text, sizeof(text), "Sharper HUD textures: preparing...");
+            else snprintf(text, sizeof(text), "Sharper HUD textures: %d of %d (click to cancel)", _upscaler.done(), todo);
+            ImVec2 pos = ImGui::GetCursorScreenPos();
+            if(ImGui::Button("###upscaler", size)) _upscaler.cancel();
+            Tooltip("The textures of your game are doubled on the graphics card. This is done once");
+            ImDrawList *draw = ImGui::GetWindowDrawList();
+            if(todo != 0) {
+                float part = std::min(1.0f, (float) _upscaler.done() / (float) todo);
+                draw->AddRectFilled(pos, pos + ImVec2{size.x * part, size.y}, IM_COL32(60, 140, 60, 200));
+            }
+            ImVec2 textSize = ImGui::CalcTextSize(text);
+            draw->AddText(pos + (size - textSize) / 2, ImGui::GetColorU32(ImGuiCol_Text), text);
+            return;
+        }
+
+        int missing = _upscaler.total - _upscaler.present;
+        bool canMake = _upscaler.hasProgram && missing > 0;
+        if(state == Upscaler::Failed) {
+            ImGui::BeginDisabled(!canMake);
+            if(ImGui::Button("Sharper HUD textures: failed, try again###upscaler", size)) _upscaler.start();
+            ImGui::EndDisabled();
+            if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", _upscaler.error().c_str());
+            return;
+        }
+        if(canMake) {
+            if(_upscaler.present == 0) snprintf(text, sizeof(text), "Sharper HUD textures: create###upscaler");
+            else snprintf(text, sizeof(text), "Sharper HUD textures: create %d missing###upscaler", missing);
+            if(ImGui::Button(text, size)) {
+                if(!Upscaler::isEnabled()) Upscaler::setEnabled(true);
+                _upscaler.start();
+            }
+            Tooltip("Doubles the HUD textures of your game with waifu2x. It takes about a minute, needs a graphics card with Vulkan and is done once. Existing files are kept");
+            return;
+        }
+        if(_upscaler.present > 0) {
+            bool enabled = Upscaler::isEnabled();
+            snprintf(text, sizeof(text), "Sharper HUD textures: %s###upscaler", enabled ? "on" : "off");
+            if(ImGui::Button(text, size)) Upscaler::setEnabled(!enabled);
+            Tooltip(enabled ? "Click to play with the original textures" : "Click to play with the upscaled textures");
+            return;
+        }
+        ImGui::BeginDisabled();
+        ImGui::Button("Sharper HUD textures: not available###upscaler", size);
+        ImGui::EndDisabled();
+        if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+            ImGui::SetTooltip("%s", _upscaler.total == 0
+                ? "The texture cache of the game was not found"
+                : "The folder flame\\waifu2x with the upscaler is missing");
+        }
+    }
+
     void main_tick() {
         float btn_height = 60;
+        float upscaler_height = 32;
         static ImVec2 LocalButtonSize = {100.0f, 40.0f};
-        ImGui::SetCursorPos(ImVec2{
+        ImVec2 pos{
             (ImGui::GetWindowSize().x - LocalButtonSize.x) / 2,
             ImGui::GetWindowSize().y - btn_height - 20
-        });
+        };
+        ImGui::SetCursorPos(ImVec2{pos.x, pos.y - upscaler_height - ImGui::GetStyle().ItemSpacing.y});
+        upscaler_tick({LocalButtonSize.x, upscaler_height});
+        ImGui::SetCursorPos(pos);
         {
             ImGui::BeginGroup();
             if(ImGui::Button("S", {btn_height, btn_height})) {
@@ -345,9 +415,16 @@ struct WelcomeWindow {
             }
             Tooltip("Settings");
             ImGui::SameLine();
+            // the game loads the textures at the start, so they have to be complete
+            bool isUpscaling = _upscaler.state() == patch::upscaled_textures::Upscaler::Running;
+            ImGui::BeginDisabled(isUpscaling);
             if(ImGui::Button("Play", {300, btn_height})) {
                 _data.play = true;
                 done = true;
+            }
+            ImGui::EndDisabled();
+            if(isUpscaling && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                ImGui::SetTooltip("Wait for the textures or cancel them");
             }
             ImGui::EndGroup();
         }
