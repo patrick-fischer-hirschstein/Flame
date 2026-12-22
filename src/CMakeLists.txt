@@ -3,8 +3,8 @@ set(TARGET flame)
 set(RESOURCES_FILE ${CMAKE_CURRENT_BINARY_DIR}/resources.rc)
 set(WELCOME__HEADER ${CMAKE_CURRENT_LIST_DIR}/patches/welcome_window/resources/resources.h)
 set(WELCOME__MAIN_BACKGROUND ${CMAKE_CURRENT_LIST_DIR}/patches/welcome_window/resources/main_background.png)
-set(VER_PRODUCT_NAME "DKII Flame")
-set(VER_DESCRIPTION "DKII Flame unofficial patches v${OUTPUT_VERSION}")
+set(VER_PRODUCT_NAME "DKII Flame Hellfire")
+set(VER_DESCRIPTION "DKII Flame Hellfire unofficial patches v${OUTPUT_VERSION}")
 configure_file(
         ${CMAKE_CURRENT_LIST_DIR}/resources.rc.in
         ${RESOURCES_FILE}
@@ -205,6 +205,7 @@ add_library(${TARGET} SHARED
 
         patches/welcome_window/welcome_window.cpp
         patches/welcome_window/options_section.cpp
+        patches/welcome_window/fork_section.cpp
         patches/welcome_window/MyTimer.cpp
         patches/welcome_window/alt_res_section.cpp
 

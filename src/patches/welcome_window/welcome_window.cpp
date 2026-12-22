@@ -9,7 +9,9 @@
 #include <xutility>
 #include "MyTimer.h"
 #include "alt_res_section.h"
+#include "fork_section.h"
 #include "options_section.h"
+#include "patches/fork_name.h"
 #include "patches/upscaled_textures.h"
 #include "patches/welcome_window/resources/resources.h"
 #include "tools/bug_hunter/MyVersionInfo.h"
@@ -286,6 +288,10 @@ struct WelcomeWindow {
         if (ImGui::BeginTabBar("Settings", ImGuiTabBarFlags_None)) {
             if (ImGui::BeginTabItem("Simple settings")) {
                 simple_settings();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem(fork_section::isChanged(_opt) ? FLAME_FORK_NAME "*###fork" : FLAME_FORK_NAME "###fork")) {
+                fork_section::render(_opt);
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem(_opt.isChanged() ? "All options*###all_changes" : "All options###all_changes")) {

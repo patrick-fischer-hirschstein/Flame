@@ -27,6 +27,7 @@
 #include "alternative_resources.h"
 #include "patches/protocol_dump.h"
 #include "patches/welcome_window/welcome_window.h"
+#include "patches/fork_name.h"
 #include "patches/wine_support.h"
 #include "dk2_functions.h"
 
@@ -94,7 +95,7 @@ void patch::flameInit(int argc, const char **argv) {
     if(skipLauncher.ty != flame_config::VT_Boolean || !skipLauncher.bool_value) {
         patch::welcome_window::welcome_data_t res;
         res.win32_class_name = L"Flame_win32";
-        res.win32_title = L"DungeonKeeper 2 Flame";
+        res.win32_title = L"DungeonKeeper 2 Flame " FLAME_FORK_NAME;
         res.win32_size = {400, 600};
         patch::welcome_window::imgui_main(res);  // long blocking call
         if(!res.play) {

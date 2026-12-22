@@ -118,7 +118,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(OUTPUT_SUFFIX "-debug")
 endif ()
 add_custom_target(get_artifact_name
-        COMMAND ${CMAKE_COMMAND} -E echo "Flame-${OUTPUT_VERSION}${OUTPUT_SUFFIX}" >> ${CMAKE_CURRENT_BINARY_DIR}/artifact_name.txt
+        COMMAND ${CMAKE_COMMAND} -E echo "Flame-Hellfire-${OUTPUT_VERSION}${OUTPUT_SUFFIX}" >> ${CMAKE_CURRENT_BINARY_DIR}/artifact_name.txt
         WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}
 )
 
