@@ -4,7 +4,8 @@ Flame Hellfire is an unofficial fork of [Flame](https://github.com/DiaLight/Flam
 patch for Dungeon Keeper 2. It adds what the game needs to be played at today's resolutions:
 widescreen, readable fonts, a HUD that fits, sharper textures and a main menu in the full resolution.
 
-Up to build 9 it had no name of its own and was called "Flame hires-4k", after its branch.
+Up to build 9 it had no name of its own and was called "Flame hires-4k", after the
+name its branch had at that time.
 
 Three things are involved here, and it helps to keep them apart:
 
@@ -12,7 +13,7 @@ Three things are involved here, and it helps to keep them apart:
 |---|---|---|
 | **Dungeon Keeper 2** | The game by Bullfrog from 1999, last official version 1.7. | The game itself, made for Windows 95/98, 4:3 monitors and at most 1600x1200. |
 | **Flame** | A patch by DiaLight and contributors that recompiles parts of the game code. | Bug fixes for single and multiplayer, a game that runs on current systems, a config file and comfort features. |
-| **Flame Hellfire** | This fork: Flame 1.7.0 (commit `033726e`) plus the work of the branch `hires-4k`. | Any resolution up to the desktop resolution, widescreen, readable fonts, a HUD that fits, sharper textures, and the main menu in the full resolution. |
+| **Flame Hellfire** | This fork: Flame 1.7.0 (commit `033726e`) plus the work of the branch `hellfire`. | Any resolution up to the desktop resolution, widescreen, readable fonts, a HUD that fits, sharper textures, and the main menu in the full resolution. |
 
 Everything Flame does is kept. Flame Hellfire only adds to it, and its additions can be switched off
 [in the launcher](#settings-in-the-launcher) or in `flame/config.toml`.

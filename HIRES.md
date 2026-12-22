@@ -2,7 +2,7 @@
 
 Flame Hellfire is a fork of [Flame](https://github.com/DiaLight/Flame) that makes Dungeon Keeper 2
 playable in high resolutions such as 3840x2160 and in widescreen. It is based on Flame commit
-`033726e` and lives in the branch `hires-4k`. [readme.md](readme.md) gives the overview: the limits of
+`033726e` and lives in the branch `hellfire`. [readme.md](readme.md) gives the overview: the limits of
 the original game, what Flame fixes and what Flame Hellfire adds. This file describes the additions in detail:
 
 - [camera fix](#camera-fix-hor), [font fix](#font-fix) and [HUD fixes](#hud-fixes) for high and
