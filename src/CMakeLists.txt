@@ -198,6 +198,7 @@ add_library(${TARGET} SHARED
         patches/gui/game/esc_options/btn_autosave.cpp
         patches/gui/game/hud_fixes.cpp
         patches/gui/main/hires_menu.cpp
+        patches/gui/main/menu_escape.cpp
 
         patches/welcome_window/main/imgui_main_dx9.cpp
         patches/welcome_window/main/imgui_texture_dx9.cpp

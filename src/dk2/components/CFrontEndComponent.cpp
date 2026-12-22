@@ -23,6 +23,7 @@
 #include "dk2_globals.h"
 #include "dk2/dk2_memory.h"
 #include "patches/logging.h"
+#include "patches/gui/main/menu_escape.h"
 #include "patches/micro_patches.h"
 #include "weanetr_dll/globals.h"
 #include "patches/preselected_map.h"
@@ -67,6 +68,7 @@ void dk2::CFrontEndComponent::showTitleScreen() {
 
 dk2::CComponent *dk2::CFrontEndComponent::mainGuiLoop() {
     patch::log::dbg("enter CFrontEndComponent");
+    patch::menu_escape::onLoopStart();
     while (!this->is_component_destroy) {
         if (this->cgui_manager.sub_52C520())
             MyInputManagerCb_static_processInputs_setStaticListenersAndHandleDxActions(
@@ -76,6 +78,7 @@ dk2::CComponent *dk2::CFrontEndComponent::mainGuiLoop() {
                 &this->static_listeners, 1u, this, 0);
         if (IsIconic(getHWindow())) continue;
         this->f10 = 0;
+        patch::menu_escape::tick(this);
         this->cgui_manager.sub_52BC50((CDefaultPlayerInterface*) this);
 
         for (CWindow* curWin = &this->cgui_manager.windowListEnd; curWin; curWin = curWin->f5E_next) {
@@ -936,6 +939,7 @@ int __cdecl dk2::CFrontEndComponent_onKeyboardActionWithCtrl(
         unsigned int controlKeyFlags,
         CFrontEndComponent *frontend) {
     frontend->timestampMs = getTimeMs();
+    patch::menu_escape::onKey(keyCode, isPressed != 0, frontend);
     if (!isPressed) return 1;
 
     if (controlKeyFlags == 3 && keyCode == 0x20) {  // DIK_D

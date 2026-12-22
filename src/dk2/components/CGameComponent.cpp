@@ -21,6 +21,7 @@
 #include "dk2_functions.h"
 #include "dk2/entities/CCreatureExtended.h"
 #include "dk2/math/q12_utils.h"
+#include "patches/gui/main/menu_escape.h"
 #include "patches/micro_patches.h"
 #include "patches/replace_mouse_dinput_to_user32.h"
 #include "patches/protocol_dump.h"
@@ -208,6 +209,7 @@ dk2::CComponent *dk2::CGameComponent::mainGuiLoop() {
                 0, 0});
     }
     patch::autosave::updateLastAutoSaveTime();
+    if (gameCfg.useFe3d) patch::menu_escape::onLoopStart();
     // hook::BEFORE_GAME_LOOP
     while (!this->exit_flag) {
         // hook::TICK_GAME_LOOP
@@ -240,6 +242,7 @@ dk2::CComponent *dk2::CGameComponent::mainGuiLoop() {
                 !v12,
                 &CFrontEndComponent_instance,
                 0);
+            patch::menu_escape::tick(&CFrontEndComponent_instance);
             CFrontEndComponent_instance.cgui_manager.sub_52BC50(
                 (CDefaultPlayerInterface*) &CFrontEndComponent_instance);
             CWindow* curWindow = CFrontEndComponent_instance.getCurrentWindow();
