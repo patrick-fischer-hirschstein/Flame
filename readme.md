@@ -1,8 +1,10 @@
-# Dungeon Keeper 2 in 4K and widescreen (Flame hires-4k)
+# Flame Hellfire – Dungeon Keeper 2 in 4K and widescreen
 
-This repository is an unofficial fork of [Flame](https://github.com/DiaLight/Flame), the community
-patch for Dungeon Keeper 2. Its branch `hires-4k` adds what the game needs to be played at today's
-resolutions.
+Flame Hellfire is an unofficial fork of [Flame](https://github.com/DiaLight/Flame), the community
+patch for Dungeon Keeper 2. It adds what the game needs to be played at today's resolutions:
+widescreen, readable fonts, a HUD that fits, sharper textures and a main menu in the full resolution.
+
+Up to build 9 it had no name of its own and was called "Flame hires-4k", after its branch.
 
 Three things are involved here, and it helps to keep them apart:
 
@@ -10,16 +12,16 @@ Three things are involved here, and it helps to keep them apart:
 |---|---|---|
 | **Dungeon Keeper 2** | The game by Bullfrog from 1999, last official version 1.7. | The game itself, made for Windows 95/98, 4:3 monitors and at most 1600x1200. |
 | **Flame** | A patch by DiaLight and contributors that recompiles parts of the game code. | Bug fixes for single and multiplayer, a game that runs on current systems, a config file and comfort features. |
-| **This fork** | Flame 1.7.0 (commit `033726e`) plus the high resolution work of the branch `hires-4k`. | Any resolution up to the desktop resolution, widescreen, readable fonts, a HUD that fits, and the main menu in the full resolution. |
+| **Flame Hellfire** | This fork: Flame 1.7.0 (commit `033726e`) plus the work of the branch `hires-4k`. | Any resolution up to the desktop resolution, widescreen, readable fonts, a HUD that fits, sharper textures, and the main menu in the full resolution. |
 
-Everything Flame does is kept. This fork only adds to it, and its additions can be switched off in
-`flame/config.toml`.
+Everything Flame does is kept. Flame Hellfire only adds to it, and its additions can be switched off
+[in the launcher](#settings-in-the-launcher) or in `flame/config.toml`.
 
-- **Download:** [releases of this fork](../../releases)
-- **Sharper icons with one click:** [the button in the launcher](#sharper-hud-textures-with-one-click)
+- **Download:** [releases of Flame Hellfire](../../releases)
+- **Sharper textures with one click:** [the button in the launcher](#sharper-textures-with-one-click)
 - **All details and options:** [HIRES.md](HIRES.md)
-- **Problems with this fork:** please report them in the [issues of this fork](../../issues), not to
-  the Flame project
+- **Problems with Flame Hellfire:** please report them in the [issues of this repository](../../issues),
+  not to the Flame project
 
 ## 1. The limits of the original game
 
@@ -35,14 +37,15 @@ Dungeon Keeper 2 version 1.7 without any patch:
 - The HUD is laid out for 4:3 and stretched to the screen. On a wide screen the digits of the
   counters run into each other, the minimap hangs out of its frame, its buttons react next to
   their picture and the menu titles are covered.
-- The textures of the HUD have at most 64x64 pixels. An icon is drawn three times as big at 1080p
-  and six times as big at 2160p.
+- The icons of the HUD have at most 64x64 pixels. They are drawn three times as big at 1080p and six
+  times as big at 2160p. The textures of the dungeon can not have more than 128x128 pixels.
 - The main menu always runs at 640x480 and is stretched to the screen.
 - Loading screen pictures exist for the seven resolutions only.
 
 **Controls**
 
 - The zoom range of the camera is narrow.
+- Escape does nothing in most menus of the main menu.
 - The map scrolls by a fixed step per frame, so the scroll speed depends on the frame rate.
 
 **Technology**
@@ -71,48 +74,58 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 - **Comfort:** autosave, W/A/S/D scrolling by default, zoom with the mouse wheel, a title screen
   that can be skipped, all settings in `flame/config.toml` instead of the registry.
 - **Resolution:** `flame:game-res` and `flame:menu-res` can force any resolution. Flame does not
-  adapt the game to it, though: the limits of the display listed above stay. This is where this
-  fork starts.
+  adapt the game to it, though: the limits of the display listed above stay. This is where
+  Flame Hellfire starts.
 
-## 3. What this fork adds
+## 3. What Flame Hellfire adds
 
-| Topic | Original game and Flame 1.7.0 | This fork |
+| Topic | Original game and Flame 1.7.0 | Flame Hellfire |
 |---|---|---|
 | Resolution | Seven 4:3 modes in the menu. Other sizes have to be forced with `flame:game-res`, in some cases with registry edits. | Any resolution up to the desktop resolution. The graphics options of the main menu list the desktop resolution and common sizes with its aspect ratio. |
 | Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
 | In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
 | HUD | Overlapping digits, minimap out of its frame, buttons of the minimap that react next to their picture, covered menu titles, distorted sliders and bar ends on wide screens, text inputs with a box that is too low. | Counters, sliders, mana box, options menus, key list, minimap with its buttons, bar ends and text inputs fit. |
-| HUD textures | Icons of 64x64 pixels, blurry when they are drawn three to six times as big. | [A button in the launcher](#sharper-hud-textures-with-one-click) doubles them with an AI upscaler from the files of the own game. |
+| Textures | HUD icons of 64x64 and dungeon textures of 128x128 pixels, blurry on a large screen. | [A button in the launcher](#sharper-textures-with-one-click) enlarges them with an AI upscaler from the files of the own game. |
 | Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
 | Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
 | Zoom | Narrow range; Flame widens it a little. | Limits of 8000..150000 for every way to zoom, adjustable. |
 | Scroll speed | Depends on the frame rate, very fast at 60 fps. | `flame:scroll-speed` in percent. |
 | Quit entry | "Quit to Windows". | "Quit to Desktop". |
+| Escape in the main menu | Does nothing in most menus. | Goes back one level, in the top menu it leaves the game. |
+| Settings | All options of Flame in one list, with the names of the config file. | [A tab of its own](#settings-in-the-launcher) for the additions, sorted by topic and with sliders. |
 | Bump mapping | Could stop the game with an exception in Flame. | Fixed. |
 
 No game file is changed by any of this. The high resolution fixes for the camera and the idea of
 the font fix come from [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and
 are reimplemented inside Flame. Each point is described in [HIRES.md](HIRES.md).
 
-## Sharper HUD textures with one click
+## Sharper textures with one click
 
 The icons, buttons and frames of the game are small pictures from 1999. The launcher that opens
-before the game has a button that doubles 536 of them with the AI upscaler
+before the game has a button that enlarges 1165 of them, also the ones of the dungeon, the 3D map and
+the main menu, with the AI upscaler
 [waifu2x](https://github.com/nihui/waifu2x-ncnn-vulkan):
 
 ![HUD textures before and after, enlarged twice](doc/hires-4k/hud-textures-2x.png)
 
-![The button of the launcher: create, progress, on](doc/hires-4k/launcher-hud-textures.png)
+![The button of the launcher: create, progress, on](doc/hires-4k/launcher-textures.png)
 
-- It is done once and takes about half a minute on an integrated GPU. A click on the running button
-  cancels it.
+- It is done once, takes about five minutes on an integrated GPU and needs about 100 MB. A click on the running button
+  cancels it, the next one goes on with the rest.
 - Afterwards the same button switches between the original and the sharper textures.
 - It needs a graphics card with Vulkan. Without one nothing changes and the game stays as it is.
 - The textures are made on your computer from your own game. The download contains the upscaler, but
   no graphics of the game, and no game file is changed.
 
 How it works, and how to use another upscaler, is described in
-[HIRES.md](HIRES.md#sharper-hud-textures).
+[HIRES.md](HIRES.md#sharper-textures).
+
+## Settings in the launcher
+
+The button `S` of the launcher opens the settings. The tab `Hellfire` has all options that this fork
+adds. The description of an option is shown under the cursor, `D` sets it back to its default value.
+
+![The tab Hellfire in the settings of the launcher](doc/hires-4k/launcher-settings.png)
 
 ## Before and after
 
@@ -166,10 +179,16 @@ A text input with its box:
 
 ![Text input before and after](doc/hires-4k/ingame-text-input-1to1.png)
 
-HUD textures doubled by the [button in the launcher](#sharper-hud-textures-with-one-click), at
+HUD textures doubled by the [button in the launcher](#sharper-textures-with-one-click), at
 1920x1080 and at 3840x2160:
 
 ![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
+
+The dungeon and the 3D map with the larger textures of the same button, at 1920x1080:
+
+![Dungeon before and after](doc/hires-4k/dungeon-textures-1to1.png)
+
+![3D map before and after](doc/hires-4k/map-textures-1to1.png)
 
 The whole screen. The camera shows the same height of the dungeon as at 1024x768 and more to the
 sides:
@@ -178,14 +197,14 @@ sides:
 
 ## Installation
 
-1. Download the zip file of the newest [release of this fork](../../releases).
+1. Download the zip file of the newest [release of Flame Hellfire](../../releases).
 2. Make a backup of the `PATCH.dll` in your Dungeon Keeper 2 directory.
 3. Extract `PATCH.dll` and the `flame` directory into the game directory. `Data` is optional.
-4. Start `DKII-DX.exe`. For sharper icons click `Sharper HUD textures: create` in the launcher and
+4. Start `DKII-DX.exe`. For sharper textures click `Sharper textures: create` in the launcher and
    wait until it says `on`.
 5. Click `Play` and pick your resolution in `Options -> Graphics Options -> Resolution`.
 
-An existing `flame/config.toml` can stay. Notes for Linux (Wine / Proton), all options and the build
+An existing `flame/config.toml` can stay, also the one of an older build or of Flame itself. Notes for Linux (Wine / Proton), all options and the build
 are described in [HIRES.md](HIRES.md).
 
 ## Status
@@ -203,7 +222,7 @@ readme below.
 # Flame
 
 > The rest of this file is the readme of the Flame project, unchanged. Its installation section
-> points to the releases of Flame itself, which do not contain the additions of this fork.
+> points to the releases of Flame itself, which do not contain the additions of Flame Hellfire.
 
 Flame modifies the Dungeon Keeper 2 code to fix the bugs found in both single and multiplayer.
 It works with the Disk, Steam and GOG versions of the game.

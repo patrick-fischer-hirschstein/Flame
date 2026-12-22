@@ -1,29 +1,30 @@
-# Flame hires-4k branch
+# Flame Hellfire in detail
 
-This branch of [Flame](https://github.com/DiaLight/Flame) makes Dungeon Keeper 2 playable in high
-resolutions such as 3840x2160 and in widescreen. It is based on Flame commit `033726e`.
-[readme.md](readme.md) gives the overview: the limits of the original game, what Flame fixes and
-what this branch adds. This file describes the additions in detail:
+Flame Hellfire is a fork of [Flame](https://github.com/DiaLight/Flame) that makes Dungeon Keeper 2
+playable in high resolutions such as 3840x2160 and in widescreen. It is based on Flame commit
+`033726e` and lives in the branch `hires-4k`. [readme.md](readme.md) gives the overview: the limits of
+the original game, what Flame fixes and what Flame Hellfire adds. This file describes the additions in detail:
 
 - [camera fix](#camera-fix-hor), [font fix](#font-fix) and [HUD fixes](#hud-fixes) for high and
   wide resolutions. The camera fix and the idea of the font fix come from
   [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and are reimplemented
   inside Flame instead of a separate `dsound.dll` proxy
-- [sharper HUD textures](#sharper-hud-textures), made from the files of the own game with a button in
-  the launcher
+- [sharper textures](#sharper-textures) for the HUD, the dungeon, the 3D map and the main menu, made
+  from the files of the own game with a button in the launcher
 - [any resolution up to the desktop resolution](#any-resolution-up-to-the-desktop-resolution),
   selectable in the [graphics options of the main menu](#resolution-switch-in-the-main-menu)
 - the [main menu in the game resolution](#main-menu-in-the-game-resolution), with scaled movies
   and loading screens
 - an [extended camera zoom range](#extended-zoom) and an adjustable
   [scroll speed](#scroll-speed)
-- ["Quit to Desktop"](#quit-to-desktop) in the end game menu and a [crash fix](#crash-fix) for
-  bump mapping
+- ["Quit to Desktop"](#quit-to-desktop) in the end game menu, [Escape](#escape-in-the-main-menu) as the
+  way back in the main menu, a fix for [switching to the desktop](#switching-to-the-desktop) and a
+  [crash fix](#crash-fix) for bump mapping
 
-Everything is switchable in `flame/config.toml`. Existing Flame fixes and features are left untouched.
+Everything is switchable in the [launcher](#configuration) and in `flame/config.toml`. Existing Flame fixes and features are left untouched.
 
-This is an unofficial fork. Please report problems with this branch in the issues of this fork and
-not to the Flame project.
+This is an unofficial fork. Please report problems with it in the [issues](../../issues) of this
+repository and not to the Flame project.
 
 ## What it changes
 
@@ -89,25 +90,33 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
 All of them can be switched off together with `flame:hires:hud-fixes`. The
 [readme](readme.md#before-and-after) shows them before and after.
 
-### Sharper HUD textures
+### Sharper textures
 
-The textures of the HUD are small. An icon of the room list has 64x64 pixels and is drawn three
+**HUD.** The textures of the HUD are small. An icon of the room list has 64x64 pixels and is drawn three
 times as big at 1080p and six times as big at 2160p, so it gets blurry. The engine can not use
 textures with more than 128x128 pixels, but a texture with twice the size and clean edges already
 looks clearly sharper: icons, buttons, digits, frames and the stone background of the panel.
 
 ![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
 
+**Dungeon, 3D map and main menu.** Their textures have 128x128 pixels, the limit of the engine. This
+build can use larger ones: the engine goes on working with the 128x128 texture, only the surface on
+the graphics card behind it is replaced by one with 256, 512 or 1024 pixels. The walls, floors and
+creatures get 256 pixels, the 3D map and the hall of the main menu, which are seen from close up,
+get 512. The land of the 3D map consists of 3x3 textures. They are enlarged as one picture, so there
+is no seam between them, and the chiselled stone of the water around the land gets its relief back.
+
 The game has no such textures and this build does not contain any, because they would be derived
 from the graphics of the game. They are made from the files of the own game instead.
 
-**With the button of the launcher.** `Sharper HUD textures: create` does everything in one go:
+**With the button of the launcher.** `Sharper textures: create` does everything in one go:
 
-![The button of the launcher: create, progress, on](doc/hires-4k/launcher-hud-textures.png)
+![The button of the launcher: create, progress, on](doc/hires-4k/launcher-textures.png)
 
-- It reads the 536 HUD textures that can be doubled from `DK2TextureCache`, runs the upscaler in
-  `flame/waifu2x` and puts the results into `Data/EngineTextures/upscaled`. The game does not have to
-  be started for it. Half a minute on an integrated GPU, `Play` is locked for that time.
+- It reads 536 HUD textures and 629 textures with 128x128 pixels from `DK2TextureCache`, runs the
+  upscaler in `flame/waifu2x` and puts the results into `Data/EngineTextures/upscaled`. The game does
+  not have to be started for it. It takes about five minutes on an integrated GPU and about 100 MB, `Play` is
+  locked for that time. After a cancel the finished files are kept and the next click goes on.
 - Only missing files are made. A file that is already in the folder is never replaced, so textures
   of your own are safe. Delete the folder to make all of them again.
 - When all files are there the button switches `flame:hires:upscaled-textures` on and off.
@@ -116,7 +125,7 @@ from the graphics of the game. They are made from the files of the own game inst
   message of the upscaler in addition, it can be closed.
 - `flame/waifu2x` is a part of the Windows release 20250915 of
   [waifu2x-ncnn-vulkan](https://github.com/nihui/waifu2x-ncnn-vulkan) by nihui (MIT license): the
-  program, `vcomp140.dll` and the two files `models-cunet/noise1_scale2.0x_model`. Without the
+  program, `vcomp140.dll` and the models `noise1_scale2.0x` and `scale2.0x` of `models-cunet`. Without the
   folder the button is gray, everything else works.
 
 **By hand**, for example with another upscaler:
@@ -135,9 +144,10 @@ from the graphics of the game. They are made from the files of the own game inst
    same name.
 
 The file of the texture `GUI\Rooms\lair` is `gui~rooms~lair.png`: lower case, `~` in place of the
-backslash. Width and height have to be 16, 32, 64 or 128 pixels, other files are ignored. Textures
-that already have 128 pixels in one direction, like the wooden bars, the mana box and the
-talisman, are not exported and stay as they are. A classic filter like Lanczos does not help, it
+backslash. Width and height have to be 16, 32, 64 or 128 pixels. For a texture with 128x128 pixels
+they have to be 256, 512 or 1024, `export-full-textures = true` writes these textures into
+`flame/texture-export-128`. Other files are ignored. HUD textures that have 128 pixels in only one
+direction, like the wooden bars, are not exported and stay as they are. A classic filter like Lanczos does not help, it
 only makes the pixel grid of the source visible.
 
 Deleting the folder or `flame:hires:upscaled-textures = false` brings back the original textures.
@@ -190,6 +200,19 @@ The mouse cursor keeps its size, as it does in the game.
 `flame:menu-res` still forces a menu resolution of its own (for example `-menu-res 640x480` for the
 original look). With `flame:hires:menu-fullres = false` the menu behaves like in Flame 1.7.0.
 
+### Escape in the main menu
+
+Escape goes back one level in the main menu, like a click on the cross, or on the check mark in a menu
+without a cross. In the top menu it leaves the game without asking. The entry "Quit" still asks. In a
+text field the first Escape only ends the input, and while a key is assigned Escape is taken as the key.
+`flame:menu-escape = false` switches it off.
+
+### Switching to the desktop
+
+After switching from the main menu to another window and back all graphics were gone and the game could
+not be left any more. The surfaces that the graphics driver takes away in the meantime are restored now
+and the textures are loaded again.
+
 ### Extended zoom
 
 The zoom limits of the game camera are widened from 16384..53248 to 8000..150000 at runtime. These
@@ -220,7 +243,7 @@ stages. The original game just tries the next mesh group in this case, and so do
 
 ## Installation
 
-Take the zip file from the [releases](../../releases) page of this fork, or build the branch
+Take the zip file from the [releases](../../releases) page of Flame Hellfire, or build the branch
 yourself (see below).
 
 1. Make a backup of the `PATCH.dll` that is in your Dungeon Keeper 2 directory.
@@ -242,6 +265,11 @@ Notes for Linux (Wine / Proton):
 
 ## Configuration
 
+The launcher shows the additions of Flame Hellfire in its settings (`S`) in the tab `Hellfire`: sorted
+by topic, with a description under the cursor and `D` for the default value. `Ok` saves them.
+
+![The tab Hellfire in the settings of the launcher](doc/hires-4k/launcher-settings.png)
+
 All options live in `flame/config.toml` in the game directory. Every option can also be passed on
 the command line, for example `-game-res 3840x2160 -scroll-speed 35`.
 
@@ -253,6 +281,8 @@ game-res = "3840x2160"
 scroll-speed = 35
 # end game menu: "Quit to Desktop" instead of "Quit to Windows"
 desktop-quit-text = true
+# Escape goes back one level in the main menu and leaves the game in the top menu
+menu-escape = true
 
 [flame.hires]
 # camera fix reference height, 0 disables the fix
@@ -261,10 +291,12 @@ camera-ref-height = 768
 font-scale = 100
 # fixes of the in-game HUD numbers, menu titles and lists
 hud-fixes = true
-# use the png files of Data/EngineTextures/upscaled in place of the HUD textures
+# use the png files of Data/EngineTextures/upscaled in place of the textures of the game
 upscaled-textures = true
 # write the HUD textures as png files into flame/texture-export, for an upscaler
 export-hud-textures = false
+# write the textures with 128x128 pixels into flame/texture-export-128
+export-full-textures = false
 # zoom limits in 1/4096 tiles, 0 keeps the value of the data file
 zoom-min = 8000
 zoom-max = 150000
@@ -279,11 +311,13 @@ menu-fullres = true
 | `flame:game-res` | empty | Game resolution as `WIDTHxHEIGHT`. Any size up to the desktop resolution works. |
 | `flame:scroll-speed` | `100` | Scroll speed in percent, allowed range 10..400. |
 | `flame:desktop-quit-text` | `true` | "Quit to Desktop" instead of "Quit to Windows" in the end game menu. |
+| `flame:menu-escape` | `true` | Escape goes back one level in the main menu and leaves the game in the top menu, see above. |
 | `flame:hires:camera-ref-height` | `768` | Above this screen height the vertical field of view stays the one of `<height * 4/3>x<height>`. |
 | `flame:hires:font-scale` | `100` | In-game font size in percent. `100` keeps the proportions of 1024x768, `0` disables the font fix. |
 | `flame:hires:hud-fixes` | `true` | HUD fixes for wide and high resolutions, see above. |
-| `flame:hires:upscaled-textures` | `true` | Use the png files of `Data/EngineTextures/upscaled` in place of the HUD textures of the same name. Without the folder nothing changes. |
+| `flame:hires:upscaled-textures` | `true` | Use the png files of `Data/EngineTextures/upscaled` in place of the textures of the same name. Without the folder nothing changes. |
 | `flame:hires:export-hud-textures` | `false` | Write the HUD textures as png files into `flame/texture-export`, see above. |
+| `flame:hires:export-full-textures` | `false` | Write the textures with 128x128 pixels into `flame/texture-export-128`, see above. |
 | `flame:hires:zoom-min` | `8000` | Closest zoom level. |
 | `flame:hires:zoom-max` | `150000` | Farthest zoom level. |
 | `flame:hires:menu-resolutions` | `true` | Extended resolution list in the main menu. |
@@ -292,7 +326,7 @@ menu-fullres = true
 ## Building
 
 The build is the same as for Flame itself, see "Build requirements" and "How to build" in
-[readme.md](readme.md): MSVC for x86, CMake, Ninja and Python. The release binaries of this fork were
+[readme.md](readme.md): MSVC for x86, CMake, Ninja and Python. The release binaries of Flame Hellfire were
 built in the Release configuration with MSVC 19.44 running under Wine on Linux.
 
 ## Status
@@ -308,9 +342,13 @@ to the menu.
 
 The upscaled HUD textures were tested at 1920x1080 and 3840x2160 with all 536 exported textures
 doubled by waifu2x-ncnn-vulkan: game view, room and creature panels, the in-game options menus and
-files with a wrong size or content. The button of the launcher was tested under Wine: making all
-files, making missing ones, cancelling, closing the launcher in between, switching on and off, and a
-system without Vulkan. Making all files was also tested under Proton.
+files with a wrong size or content. The larger textures were tested in the main menu, on the 3D map and
+in the first campaign level. The button of the launcher was tested under Wine: making all files,
+making missing ones, cancelling and going on, switching on and off, and a system without Vulkan. Making
+all files was also tested under Proton.
+
+Escape in the main menu was tested in most sub menus, in a text input, while assigning a key and during
+the start of the game. Switching to the desktop was tested in the main menu and in a level.
 
 Not tested: Windows, the Steam and disc versions, multiplayer (also its lobby in the main menu),
 text input fields of the main menu, languages other than German, long play sessions and desktops
