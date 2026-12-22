@@ -9,6 +9,7 @@
 #include "dk2/CEngineSurfaceBase.h"
 #include "dk2/CEngineDDSurface.h"
 #include "dk2/SurfHashListItem.h"
+#include "patches/large_textures.h"
 
 
 char dk2::SurfHashList2::constructor(MyCEngineSurfDesc *a2, int a3_count, int a4_count) {
@@ -164,9 +165,11 @@ void dk2::SurfHashList2::_probablySort() {
             if ((j->reductionLevel_andFlags & 8) != 0)
                 this->deleteHolder(j);
         }
+        patch::large_textures::detach(fD8_holder_first);
         this->sub_593880(fD8_holder_first, 0, 0, this->stageTex_size, this->stageTex_size, 3);
         if (auto *fD0_ddsurf = this->ddsurf)
             fD8_holder_first->surf->paintSurf((CEngineSurface *) fD0_ddsurf, 0, 0);
+        patch::large_textures::attach(fD8_holder_first, this->surfDesc);
         RenderStageTex *v24 = curStageTex;
         curStageTex = fD8_holder_first;
         fD8_holder_first->prev_ = v24;

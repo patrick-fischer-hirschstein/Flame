@@ -332,7 +332,7 @@ struct WelcomeWindow {
         ImGui::PopStyleVar();
     }
 
-    // one button for the whole way to the sharper HUD textures: it shows the state and does the next step
+    // one button for the whole way to the sharper textures: it shows the state and does the next step
     void upscaler_tick(ImVec2 size) {
         using patch::upscaled_textures::Upscaler;
         static Upscaler::State lastState = Upscaler::Idle;
@@ -345,11 +345,11 @@ struct WelcomeWindow {
         char text[128];
         if(state == Upscaler::Running) {
             int todo = _upscaler.todo();
-            if(todo == 0) snprintf(text, sizeof(text), "Sharper HUD textures: preparing...");
-            else snprintf(text, sizeof(text), "Sharper HUD textures: %d of %d (click to cancel)", _upscaler.done(), todo);
+            if(todo == 0) snprintf(text, sizeof(text), "Sharper textures: preparing...");
+            else snprintf(text, sizeof(text), "Sharper textures: %d %% (click to cancel)", (int) (100LL * _upscaler.done() / todo));
             ImVec2 pos = ImGui::GetCursorScreenPos();
             if(ImGui::Button("###upscaler", size)) _upscaler.cancel();
-            Tooltip("The textures of your game are doubled on the graphics card. This is done once");
+            Tooltip("The textures of your game are enlarged on the graphics card. This is done once.\nIf you cancel, the finished ones are kept and the next click goes on with the rest");
             ImDrawList *draw = ImGui::GetWindowDrawList();
             if(todo != 0) {
                 float part = std::min(1.0f, (float) _upscaler.done() / (float) todo);
@@ -364,30 +364,30 @@ struct WelcomeWindow {
         bool canMake = _upscaler.hasProgram && missing > 0;
         if(state == Upscaler::Failed) {
             ImGui::BeginDisabled(!canMake);
-            if(ImGui::Button("Sharper HUD textures: failed, try again###upscaler", size)) _upscaler.start();
+            if(ImGui::Button("Sharper textures: failed, try again###upscaler", size)) _upscaler.start();
             ImGui::EndDisabled();
             if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", _upscaler.error().c_str());
             return;
         }
         if(canMake) {
-            if(_upscaler.present == 0) snprintf(text, sizeof(text), "Sharper HUD textures: create###upscaler");
-            else snprintf(text, sizeof(text), "Sharper HUD textures: create %d missing###upscaler", missing);
+            if(_upscaler.present == 0) snprintf(text, sizeof(text), "Sharper textures: create###upscaler");
+            else snprintf(text, sizeof(text), "Sharper textures: create %d missing###upscaler", missing);
             if(ImGui::Button(text, size)) {
                 if(!Upscaler::isEnabled()) Upscaler::setEnabled(true);
                 _upscaler.start();
             }
-            Tooltip("Doubles the HUD textures of your game with waifu2x. It takes about a minute, needs a graphics card with Vulkan and is done once. Existing files are kept");
+            Tooltip("Enlarges the textures of the HUD, the dungeon, the 3D map and the main menu of your game with waifu2x.\nIt takes a few minutes, needs a graphics card with Vulkan and about 100 MB, and is done once. Existing files are kept");
             return;
         }
         if(_upscaler.present > 0) {
             bool enabled = Upscaler::isEnabled();
-            snprintf(text, sizeof(text), "Sharper HUD textures: %s###upscaler", enabled ? "on" : "off");
+            snprintf(text, sizeof(text), "Sharper textures: %s###upscaler", enabled ? "on" : "off");
             if(ImGui::Button(text, size)) Upscaler::setEnabled(!enabled);
             Tooltip(enabled ? "Click to play with the original textures" : "Click to play with the upscaled textures");
             return;
         }
         ImGui::BeginDisabled();
-        ImGui::Button("Sharper HUD textures: not available###upscaler", size);
+        ImGui::Button("Sharper textures: not available###upscaler", size);
         ImGui::EndDisabled();
         if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
             ImGui::SetTooltip("%s", _upscaler.total == 0

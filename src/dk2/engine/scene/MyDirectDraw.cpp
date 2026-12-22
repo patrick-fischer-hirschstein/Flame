@@ -21,6 +21,7 @@
 #include "patches/opengl/opengl_patch.h"
 #include "MyDirectDraw_flags.h"
 #include "RenderState_flags.h"
+#include "patches/large_textures.h"
 #include <exception>
 #include <string>
 
@@ -483,6 +484,7 @@ void dk2::MyDirectDraw_devTexture_destroy() {
             do {
                 v9 = v6->prev_;
                 if (v6) {
+                    patch::large_textures::detach(v6);
                     v6->fun_591F30();
                     MyHeap_free(v6);
                 }
@@ -511,6 +513,7 @@ void dk2::MyDirectDraw_devTexture_destroy() {
             do {
                 v14 = v12->prev_;
                 if (v12) {
+                    patch::large_textures::detach(v12);
                     v12->fun_591F30();
                     MyHeap_free(v12);
                 }

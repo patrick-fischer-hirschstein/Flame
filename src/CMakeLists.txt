@@ -167,6 +167,8 @@ add_library(${TARGET} SHARED
         patches/limit_tps.cpp
         patches/scroll_speed.cpp
         patches/upscaled_textures.cpp
+        patches/map_textures.cpp
+        patches/large_textures.cpp
         patches/desktop_quit_text.cpp
         patches/auto_network.cpp
         patches/scheduler.cpp

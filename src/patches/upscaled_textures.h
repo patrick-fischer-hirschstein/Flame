@@ -15,6 +15,9 @@ namespace patch::upscaled_textures {
     // extension. NULL if there is none or the replacement is switched off
     const char *findReplacement(const char *textureName);
 
+    // the same for a png with more pixels than the engine can use, see large_textures.cpp
+    const char *findLarge(const char *textureName);
+
     // writes the HUD textures of the texture cache as png files, if flame:hires:export-hud-textures
     // asks for it. does it once
     void exportOnce();
@@ -25,7 +28,7 @@ namespace patch::upscaled_textures {
     public:
         enum State { Idle, Running, Finished, Failed };
 
-        int total = 0;  // HUD textures that can be doubled, 0 if there is no texture cache
+        int total = 0;  // textures that can be made sharper, 0 if there is no texture cache
         int present = 0;  // of these with an upscaled file
         bool hasProgram = false;
 
@@ -37,7 +40,7 @@ namespace patch::upscaled_textures {
 
         State state() const { return _state; }
         int done() const { return _done; }
-        int todo() const { return _todo; }  // 0 while the textures are exported
+        int todo() const { return _todo; }  // time units like done(), 0 if there is nothing to show yet
         const std::string &error() const { return _error; }  // valid if the state is not Running
 
         static bool isEnabled();

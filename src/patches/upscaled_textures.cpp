@@ -14,6 +14,8 @@
 //   the texture of the same name
 // The file of the texture GUI\Rooms\lair is gui~rooms~lair.png: lower case, ~ for the backslash.
 // One flat folder is what the upscalers read and write.
+// The button also makes larger files of the textures with 128x128 pixels, see large_textures.cpp:
+// 256 pixels for the dungeon and the creatures, 512 for the 3d map and the main menu, see map_textures.cpp
 //
 // see dk2/engine/scene/MyCESurfHandle.cpp
 //
@@ -21,13 +23,16 @@
 #include <dk2/resources/MyResources.h>
 #include <dk2_functions.h>
 #include <dk2_globals.h>
+#include <lodepng.h>
 #include <patches/alternative_resources.h>
 #include <patches/logging.h>
+#include <patches/map_textures.h>
 #include <tools/flame_config.h>
 #include <windows.h>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <new>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -36,11 +41,12 @@ namespace {
 
     flame_config::define_flame_option<bool> o_upscaledTextures(
         "flame:hires:upscaled-textures", flame_config::OG_Config,
-        "Load replacements of the HUD textures from Data\\EngineTextures\\upscaled\n"
+        "Load replacements of the textures from Data\\EngineTextures\\upscaled\n"
         "A png there is used in place of the texture of the same name\n"
         "Its width and height have to be 16, 32, 64 or 128 pixels\n"
+        "For a texture with 128x128 pixels they can also be 256, 512 or 1024\n"
         "The file of the texture GUI\\Rooms\\lair is gui~rooms~lair.png\n"
-        "The folder is filled by an upscaler from the files of flame:hires:export-hud-textures\n"
+        "The button of the launcher fills the folder\n"
         "Without the folder nothing changes\n",
         true
     );
@@ -52,12 +58,22 @@ namespace {
         false
     );
 
+    flame_config::define_flame_option<bool> o_exportFullTextures(
+        "flame:hires:export-full-textures", flame_config::OG_Config,
+        "Write all textures with 128x128 pixels as png files into flame\\texture-export-128\n"
+        "A png with 256, 512 or 1024 pixels in Data\\EngineTextures\\upscaled replaces such a texture\n"
+        "They are written once after the start of the game. Switch it off again afterwards\n",
+        false
+    );
+
     constexpr char Replacement_Dir[] = "upscaled";
     constexpr char Export_Dir[] = "flame\\texture-export";
+    constexpr char ExportFull_Dir[] = "flame\\texture-export-128";
     constexpr char Texture_Prefix[] = "GUI\\";
     constexpr char Texture_Level0[] = "MM0";
     // the engine reduces a texture with more than 128 pixels, so only these can be doubled
     constexpr int Export_MaxSize = 64;
+    constexpr int Full_Size = 128;
 
     // the upscaler for the button of the launcher, see HIRES.md for where it comes from
     constexpr char Program_Dir[] = "flame\\waifu2x";
@@ -67,7 +83,12 @@ namespace {
     constexpr char Work_Input[] = "texture-work-in";
     constexpr char Work_Output[] = "texture-work-out";
     constexpr char No_Vulkan[] = "The upscaler made no files. It needs a graphics card with Vulkan";
-    constexpr DWORD Stall_Milliseconds = 120000;  // without a new file. one takes less than a second
+    constexpr DWORD Stall_Milliseconds = 300000;  // without a new file. the land of the 3d map takes 7 seconds
+    // the two models of the upscaler. the first one removes the noise of the compression, the second one
+    // keeps the fine structure of the water
+    constexpr int Noise_Remove = 1;
+    constexpr int Noise_Keep = -1;
+    constexpr char Keep_Model[] = "models-cunet\\scale2.0x_model.bin";
 
     // gui~rooms~lair for GUI\Rooms\lair
     std::string flatName(const char *textureName, size_t length) {
@@ -84,8 +105,12 @@ namespace {
         return size == 16 || size == 32 || size == 64 || size == 128;
     }
 
-    // a png with a size the engine can use. anything else would overflow the buffers of the scaler
-    bool isUsablePng(const std::string &path) {
+    // more than the engine can use, a power of 2 because old graphics cards need it
+    bool isLargeSize(uint32_t size) {
+        return size == 256 || size == 512 || size == 1024;
+    }
+
+    bool readPngSize(const std::string &path, uint32_t &width, uint32_t &height) {
         static const uint8_t signature[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
         FILE *file = fopen(path.c_str(), "rb");
         if (file == nullptr) return false;
@@ -94,11 +119,24 @@ namespace {
         fclose(file);
         if (!usable) return false;
         if (memcmp(header, signature, sizeof(signature)) != 0 || memcmp(header + 12, "IHDR", 4) != 0) return false;
-        uint32_t width = (uint32_t) header[16] << 24 | header[17] << 16 | header[18] << 8 | header[19];
-        uint32_t height = (uint32_t) header[20] << 24 | header[21] << 16 | header[22] << 8 | header[23];
+        width = (uint32_t) header[16] << 24 | header[17] << 16 | header[18] << 8 | header[19];
+        height = (uint32_t) header[20] << 24 | header[21] << 16 | header[22] << 8 | header[23];
+        return true;
+    }
+
+    // a png with a size the engine can use. anything else would overflow the buffers of the scaler
+    bool isUsablePng(const std::string &path) {
+        uint32_t width, height;
+        if (!readPngSize(path, width, height)) return false;
         if (isTextureSize(width) && isTextureSize(height)) return true;
+        if (isLargeSize(width) && isLargeSize(height)) return false;  // one for findLarge
         patch::log::dbg("ignored %s: %ux%u is not a size of 16, 32, 64 or 128", path.c_str(), width, height);
         return false;
+    }
+
+    bool isLargePng(const std::string &path) {
+        uint32_t width, height;
+        return readPngSize(path, width, height) && isLargeSize(width) && isLargeSize(height);
     }
 
     // png with stored, not compressed, data
@@ -183,6 +221,7 @@ namespace {
         };
         FILE *data = nullptr;
         std::vector<Entry> entries;  // HUD textures that can be doubled
+        std::vector<Entry> fullEntries;  // all textures of 128x128, these can only be replaced by large ones
 
         TextureCache() = default;
         TextureCache(const TextureCache &) = delete;
@@ -212,15 +251,18 @@ namespace {
                 uint32_t offset;
                 memcpy(&offset, dir.data() + pos, 4);
                 pos += 4;
-                if (length <= prefixLength + levelLength) continue;
-                if (_strnicmp(name, Texture_Prefix, prefixLength) != 0) continue;
+                if (length <= levelLength) continue;
                 if (strcmp(name + length - levelLength, Texture_Level0) != 0) continue;
                 uint32_t header[3];  // width, height, size of the compressed data
                 if (fseek(data, (long) offset, SEEK_SET) != 0) continue;
                 if (fread(header, 1, sizeof(header), data) != sizeof(header)) continue;
-                if (header[0] == 0 || header[1] == 0 || header[0] > Export_MaxSize || header[1] > Export_MaxSize) continue;
                 if (header[2] < 9 || header[2] > 0x100000) continue;
-                entries.push_back({
+                bool isFull = header[0] == Full_Size && header[1] == Full_Size;
+                if (!isFull) {
+                    if (header[0] == 0 || header[1] == 0 || header[0] > Export_MaxSize || header[1] > Export_MaxSize) continue;
+                    if (length <= prefixLength + levelLength || _strnicmp(name, Texture_Prefix, prefixLength) != 0) continue;
+                }
+                (isFull ? fullEntries : entries).push_back({
                     std::string(name, length - levelLength), offset + (uint32_t) sizeof(header),
                     (int) header[0], (int) header[1], header[2]
                 });
@@ -228,7 +270,8 @@ namespace {
             return !entries.empty();
         }
 
-        bool writePng(const Entry &entry, const std::string &path) {
+        // abgr, the lines have (width + 7) & ~7 pixels
+        bool readPixels(const Entry &entry, std::vector<uint32_t> &pixels) {
             std::vector<uint8_t> packed(entry.size + 16);  // the decoder reads whole words
             if (fseek(data, (long) entry.offset, SEEK_SET) != 0) return false;
             if (fread(packed.data(), 1, entry.size, data) != entry.size) return false;
@@ -237,11 +280,32 @@ namespace {
             // are swapped here against the surfaces of the engine, so the engine sets its own masks again
             const int stride = (entry.width + 7) & ~7;
             const int lines = (entry.height + 7) & ~7;
-            std::vector<uint32_t> pixels((size_t) stride * lines);
+            pixels.assign((size_t) stride * lines, 0);
             dk2::tqia_init(0x000000FF, 0x0000FF00, 0x00FF0000, (int) 0xFF000000);
             dk2::tqia_decompressJpeg(
                 packed.data(), (uint16_t *) pixels.data(), stride * 4, (uint32_t) entry.width, (uint32_t) entry.height
             );
+            return true;
+        }
+
+        bool readImage(const Entry &entry, patch::map_textures::Image &image) {
+            std::vector<uint32_t> pixels;
+            if (!readPixels(entry, pixels)) return false;
+            const int stride = (entry.width + 7) & ~7;
+            image = patch::map_textures::Image(entry.width, entry.height);
+            uint8_t *out = image.rgb.data();
+            for (int y = 0; y < entry.height; ++y) {
+                for (int x = 0; x < entry.width; ++x) {
+                    for (int c = 0; c < 3; ++c) *out++ = (uint8_t) (pixels[y * stride + x] >> (8 * c));
+                }
+            }
+            return true;
+        }
+
+        bool writePng(const Entry &entry, const std::string &path) {
+            std::vector<uint32_t> pixels;
+            if (!readPixels(entry, pixels)) return false;
+            const int stride = (entry.width + 7) & ~7;
             bool hasAlpha = false;
             for (int y = 0; y < entry.height && !hasAlpha; ++y) {
                 for (int x = 0; x < entry.width; ++x) {
@@ -307,48 +371,106 @@ namespace {
         return false;
     }
 
-    int countPngs(const std::string &dir) {
-        int count = 0;
-        WIN32_FIND_DATAA found;
-        HANDLE find = FindFirstFileA((dir + "\\*.png").c_str(), &found);
-        if (find == INVALID_HANDLE_VALUE) return 0;
-        do ++count; while (FindNextFileA(find, &found));
-        FindClose(find);
-        return count;
+    using KnownFiles = std::unordered_map<std::string, std::string>;  // empty value: no file
+
+    const char *findFile(const char *textureName, KnownFiles &known, bool (*isUsable)(const std::string &)) {
+        if (!*o_upscaledTextures) return nullptr;
+        auto it = known.find(textureName);
+        if (it == known.end()) {
+            std::string name = std::string(Replacement_Dir) + "\\" + flatName(textureName, strlen(textureName));
+            std::string path = std::string(dk2::MyResources_instance.executableDir) + "data\\EngineTextures\\" + name + ".png";
+            it = known.emplace(textureName, isUsable(path) ? name : std::string()).first;
+        }
+        return it->second.empty() ? nullptr : it->second.c_str();
     }
+
+    void exportTextures(TextureCache &cache, const std::vector<TextureCache::Entry> &entries, const char *relativeDir) {
+        std::string dir = std::string(dk2::fs_getExeDir()) + relativeDir;
+        CreateDirectoryA(dir.c_str(), nullptr);
+        int count = 0;
+        for (auto &entry : entries) {
+            if (cache.writePng(entry, dir + "\\" + pngName(entry.name))) ++count;
+        }
+        patch::log::dbg("exported %d textures to %s", count, dir.c_str());
+    }
+
+    // the program may have been stopped while it was writing the file
+    bool isCompletePng(const std::string &path) {
+        static const uint8_t end[] = {'I', 'E', 'N', 'D', 0xAE, 0x42, 0x60, 0x82};
+        FILE *file = fopen(path.c_str(), "rb");
+        if (file == nullptr) return false;
+        uint8_t tail[sizeof(end)];
+        bool complete = fseek(file, -(long) sizeof(end), SEEK_END) == 0
+            && fread(tail, 1, sizeof(tail), file) == sizeof(tail) && memcmp(tail, end, sizeof(end)) == 0;
+        fclose(file);
+        return complete;
+    }
+
+    bool readFile(const std::string &path, std::vector<uint8_t> &content) {
+        FILE *file = fopen(path.c_str(), "rb");
+        if (file == nullptr) return false;
+        content.clear();
+        uint8_t block[16384];
+        for (size_t got; (got = fread(block, 1, sizeof(block), file)) > 0;) content.insert(content.end(), block, block + got);
+        fclose(file);
+        return true;
+    }
+
+    // The file appears under its name when it is complete
+    bool writeImage(const patch::map_textures::Image &image, const std::string &tempPath, const std::string &path) {
+        std::vector<uint8_t> png;
+        if (lodepng::encode(png, image.rgb, image.width, image.height, LCT_RGB) != 0) return false;
+        FILE *file = fopen(tempPath.c_str(), "wb");
+        if (file == nullptr) return false;
+        bool written = fwrite(png.data(), 1, png.size(), file) == png.size();
+        written = fclose(file) == 0 && written;
+        return written && MoveFileA(tempPath.c_str(), path.c_str());
+    }
+
+    // one run of the upscaler. all files of it get the same scale and model
+    struct Job {
+        struct File {
+            std::string name;  // of the png
+            int cost;  // for the progress
+            const patch::map_textures::Sheet *sheet;  // null if the file is a texture
+        };
+        int scale;
+        int noise;
+        std::vector<File> files;
+
+        // a unit is about the time for a 64x64 texture. the upscaler doubles twice for the scale of 4
+        void add(const std::string &name, int width, int height, const patch::map_textures::Sheet *sheet = nullptr) {
+            int cost = width * height / (Export_MaxSize * Export_MaxSize);
+            if (cost < 1) cost = 1;
+            files.push_back({name, scale == 4 ? cost * 5 : cost, sheet});
+        }
+    };
 
 }
 
 const char *patch::upscaled_textures::findReplacement(const char *textureName) {
-    if (!*o_upscaledTextures) return nullptr;
-    static std::unordered_map<std::string, std::string> known;  // empty value: no replacement
-    auto it = known.find(textureName);
-    if (it == known.end()) {
-        std::string name = std::string(Replacement_Dir) + "\\" + flatName(textureName, strlen(textureName));
-        std::string path = std::string(dk2::MyResources_instance.executableDir) + "data\\EngineTextures\\" + name + ".png";
-        it = known.emplace(textureName, isUsablePng(path) ? name : std::string()).first;
-    }
-    return it->second.empty() ? nullptr : it->second.c_str();
+    static KnownFiles known;
+    return findFile(textureName, known, isUsablePng);
+}
+
+const char *patch::upscaled_textures::findLarge(const char *textureName) {
+    static KnownFiles known;
+    return findFile(textureName, known, isLargePng);
 }
 
 void patch::upscaled_textures::exportOnce() {
     static bool done = false;
     if (done) return;
     done = true;
-    if (!*o_exportHudTextures) return;
+    if (!*o_exportHudTextures && !*o_exportFullTextures) return;
 
-    std::string dir = std::string(dk2::fs_getExeDir()) + Export_Dir;
-    CreateDirectoryA(dir.c_str(), nullptr);
     TextureCache cache;
     if (!cache.open()) {
         patch::log::err("failed to read the texture cache for the export");
         return;
     }
-    int count = 0;
-    for (auto &entry : cache.entries) {
-        if (cache.writePng(entry, dir + "\\" + pngName(entry.name))) ++count;
-    }
-    patch::log::dbg("exported %d HUD textures to %s", count, dir.c_str());
+    if (*o_exportHudTextures) exportTextures(cache, cache.entries, Export_Dir);
+    if (*o_exportFullTextures) exportTextures(cache, cache.fullEntries, ExportFull_Dir);
 }
 
 patch::upscaled_textures::Upscaler::Upscaler() {
@@ -365,10 +487,12 @@ void patch::upscaled_textures::Upscaler::refresh() {
     present = 0;
     TextureCache cache;
     if (cache.open()) {
-        total = (int) cache.entries.size();
+        total = (int) (cache.entries.size() + cache.fullEntries.size());
         std::string dir = replacementDir() + "\\";
-        for (auto &entry : cache.entries) {
-            if (fileExists(dir + pngName(entry.name))) ++present;
+        for (auto *entries : {&cache.entries, &cache.fullEntries}) {
+            for (auto &entry : *entries) {
+                if (fileExists(dir + pngName(entry.name))) ++present;
+            }
         }
     }
     hasProgram = fileExists(std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Program_Name);
@@ -383,7 +507,12 @@ void patch::upscaled_textures::Upscaler::start() {
     _error.clear();
     _state = Running;
     _worker = std::thread([this] {
-        std::string error = run();
+        std::string error;
+        try {
+            error = run();
+        } catch (const std::bad_alloc &) {
+            error = "Not enough memory";
+        }
         _error = error;
         _state = error.empty() ? Finished : _cancel ? Idle : Failed;
     });
@@ -405,91 +534,202 @@ void patch::upscaled_textures::Upscaler::setEnabled(bool value) {
 // Runs in the thread of the worker. The program gets paths relative to the flame folder, because it may
 // not understand a game folder with letters outside of ascii
 std::string patch::upscaled_textures::Upscaler::run() {
+    using namespace patch::map_textures;
     const std::string flameDir = std::string(dk2::fs_getExeDir()) + "flame";
     const std::string inputDir = flameDir + "\\" + Work_Input;
     const std::string outputDir = flameDir + "\\" + Work_Output;
     const std::string targetDir = replacementDir();
+    const std::string logPath = flameDir + "\\" + Log_Name;
+    const std::string program = std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Program_Name;
     struct Cleanup {
         const std::string &input, &output;
         ~Cleanup() { removePngDir(input); removePngDir(output); }
     } cleanup{inputDir, outputDir};
-    removePngDir(inputDir);  // rest of a run that was killed
-    removePngDir(outputDir);
-    CreateDirectoryA(inputDir.c_str(), nullptr);
-    CreateDirectoryA(outputDir.c_str(), nullptr);
     CreateDirectoryA((std::string(dk2::fs_getExeDir()) + "Data\\EngineTextures").c_str(), nullptr);
     CreateDirectoryA(targetDir.c_str(), nullptr);
 
-    std::vector<std::string> names;
-    {
-        TextureCache cache;
-        if (!cache.open()) return "The texture cache of the game was not found";
-        for (auto &entry : cache.entries) {
-            if (_cancel) return "Cancelled";
-            std::string name = pngName(entry.name);
-            if (fileExists(targetDir + "\\" + name)) continue;  // never replaces a file of the user
-            if (!cache.writePng(entry, inputDir + "\\" + name)) return "Failed to write " + inputDir + "\\" + name;
-            names.push_back(name);
-        }
-    }
-    if (names.empty()) return "";
-    _todo = (int) names.size();
+    TextureCache cache;
+    if (!cache.open()) return "The texture cache of the game was not found";
 
-    SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
-    HANDLE log = CreateFileA(
-        (flameDir + "\\" + Log_Name).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
-        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr
-    );
-    STARTUPINFOA startup{};
-    startup.cb = sizeof(startup);
-    if (log != INVALID_HANDLE_VALUE) {
-        startup.dwFlags = STARTF_USESTDHANDLES;
-        startup.hStdOutput = log;
-        startup.hStdError = log;
+    // never replaces a file of the user
+    auto isMissing = [&targetDir](const std::string &png) { return !fileExists(targetDir + "\\" + png); };
+    std::unordered_map<std::string, const TextureCache::Entry *> textures;  // by the name of the png
+    for (auto *entries : {&cache.entries, &cache.fullEntries}) {
+        for (auto &entry : *entries) textures.emplace(pngName(entry.name), &entry);
     }
-    std::string program = std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Program_Name;
-    std::string command = "\"" + program + "\" -i " + Work_Input + " -o " + Work_Output + " -n 1 -s 2 -m waifu2x\\models-cunet";
-    PROCESS_INFORMATION process{};
-    // a missing vulkan driver should end up in the launcher and not in a message box
-    UINT oldMode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-    BOOL started = CreateProcessA(
-        program.c_str(), command.data(), nullptr, nullptr, log != INVALID_HANDLE_VALUE,
-        CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, nullptr, flameDir.c_str(), &startup, &process
-    );
-    SetErrorMode(oldMode);
-    if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
-    if (!started) return "Failed to start " + program;
-    // without vulkan the program crashes, and the crash dialog of wine keeps the process alive
-    const std::string logPath = flameDir + "\\" + Log_Name;
-    std::string failure;
-    DWORD lastProgress = GetTickCount();
-    while (WaitForSingleObject(process.hProcess, 200) == WAIT_TIMEOUT) {
-        int count = countPngs(outputDir);
-        if (count != _done) {
-            _done = count;
-            lastProgress = GetTickCount();
-        }
-        if (count == 0 && logTells(logPath, {"vkCreateInstance failed", "invalid gpu device"})) failure = No_Vulkan;
-        else if (GetTickCount() - lastProgress > Stall_Milliseconds) failure = "The upscaler stopped working";
-        if (_cancel || !failure.empty()) {
-            TerminateProcess(process.hProcess, 1);
-            WaitForSingleObject(process.hProcess, 5000);
-            break;
-        }
-    }
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-    if (_cancel) return "Cancelled";
-    if (!failure.empty()) return failure + ". See flame\\" + Log_Name;
 
-    // the exit code is not enough: the program returns 0 for files it could not write
+    // an older download only has one of the models
+    const bool hasKeepModel = fileExists(std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Keep_Model);
+    Job hud{2, Noise_Remove}, water{4, hasKeepModel ? Noise_Keep : Noise_Remove}, closeUp{4, Noise_Remove}, dungeon{2, Noise_Remove};
+    for (auto &entry : cache.entries) {
+        if (isMissing(pngName(entry.name))) hud.add(pngName(entry.name), entry.width, entry.height);
+    }
+    std::unordered_map<std::string, bool> isTile;
+    for (auto &sheet : sheets()) {
+        bool isComplete = true;
+        for (auto &tile : sheet.tiles) {
+            isTile[tile + ".png"] = true;
+            if (textures.count(tile + ".png") != 0 && isMissing(tile + ".png")) isComplete = false;
+        }
+        if (isComplete) continue;
+        (sheet.hasWater ? water : closeUp).add(sheet.name + ".png", sheet.columns * Full_Size, sheet.rows * Full_Size, &sheet);
+    }
+    for (auto &entry : cache.fullEntries) {
+        std::string name = pngName(entry.name);
+        if (isTile.count(name) != 0 || !isMissing(name)) continue;
+        (isCloseUp(name) ? closeUp : dungeon).add(name, entry.width, entry.height);
+    }
+    int todo = 0;
+    for (const Job *job : {&hud, &water, &closeUp, &dungeon}) for (auto &file : job->files) todo += file.cost;
+    _todo = todo;
+
+    auto writeInput = [&](const Job::File &file) {
+        const std::string path = inputDir + "\\" + file.name;
+        if (file.sheet == nullptr) return cache.writePng(*textures.at(file.name), path);
+        const Sheet &sheet = *file.sheet;
+        Image joined(sheet.columns * Full_Size, sheet.rows * Full_Size);  // black where a tile does not exist
+        for (int i = 0; i < (int) sheet.tiles.size(); ++i) {
+            auto it = textures.find(sheet.tiles[i] + ".png");
+            if (it == textures.end()) it = textures.find(sheet.fallbacks[i] + ".png");
+            if (it == textures.end() || it->second->width != Full_Size || it->second->height != Full_Size) continue;
+            Image tile;
+            if (!cache.readImage(*it->second, tile)) return false;
+            putTile(joined, tile, i % sheet.columns, i / sheet.columns);
+        }
+        std::vector<uint8_t> png;
+        if (lodepng::encode(png, joined.rgb, joined.width, joined.height, LCT_RGB) != 0) return false;
+        FILE *out = fopen(path.c_str(), "wb");
+        if (out == nullptr) return false;
+        bool written = fwrite(png.data(), 1, png.size(), out) == png.size();
+        return fclose(out) == 0 && written;
+    };
+
+    // cuts the sheet into the tiles of the game. returns the number of tiles that could not be made
+    auto cutSheet = [&](const Sheet &sheet, const std::string &path) {
+        std::vector<int> missing;
+        for (int i = 0; i < (int) sheet.tiles.size(); ++i) {
+            if (textures.count(sheet.tiles[i] + ".png") != 0 && isMissing(sheet.tiles[i] + ".png")) missing.push_back(i);
+        }
+        Image large;
+        {
+            std::vector<uint8_t> png;
+            unsigned width = 0, height = 0;
+            if (!isCompletePng(path) || !readFile(path, png)) return (int) missing.size();
+            if (lodepng::decode(large.rgb, width, height, png, LCT_RGB) != 0) return (int) missing.size();
+            large.width = (int) width;
+            large.height = (int) height;
+        }
+        const int size = Full_Size * 4;
+        if (large.width != sheet.columns * size || large.height != sheet.rows * size) return (int) missing.size();
+        if (sheet.hasWater) sharpenWater(large);
+        int failed = 0;
+        for (int i : missing) {
+            Image tile = cutTile(large, sheet.columns, sheet.rows, i % sheet.columns, i / sheet.columns, size);
+            if (!writeImage(tile, outputDir + "\\tile.png", targetDir + "\\" + sheet.tiles[i] + ".png")) ++failed;
+        }
+        return failed;
+    };
+
     int missing = 0;
-    for (auto &name : names) {
-        std::string result = outputDir + "\\" + name;
-        if (!isUsablePng(result) || !MoveFileA(result.c_str(), (targetDir + "\\" + name).c_str())) ++missing;
-    }
-    if (missing == (int) names.size()) {
-        return std::string(No_Vulkan) + ". See flame\\" + Log_Name;
+    int doneBefore = 0;
+    for (const Job *job : {&hud, &water, &closeUp, &dungeon}) {
+        if (job->files.empty()) continue;
+        removePngDir(inputDir);  // of the last job or of a run that was killed
+        removePngDir(outputDir);
+        CreateDirectoryA(inputDir.c_str(), nullptr);
+        CreateDirectoryA(outputDir.c_str(), nullptr);
+        for (auto &file : job->files) {
+            if (_cancel) return "Cancelled";
+            if (!writeInput(file)) return "Failed to write " + inputDir + "\\" + file.name;
+        }
+
+        SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
+        HANDLE log = CreateFileA(
+            logPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
+            CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr
+        );
+        STARTUPINFOA startup{};
+        startup.cb = sizeof(startup);
+        if (log != INVALID_HANDLE_VALUE) {
+            startup.dwFlags = STARTF_USESTDHANDLES;
+            startup.hStdOutput = log;
+            startup.hStdError = log;
+        }
+        std::string command = "\"" + program + "\" -i " + Work_Input + " -o " + Work_Output
+            + " -n " + std::to_string(job->noise) + " -s " + std::to_string(job->scale) + " -m waifu2x\\models-cunet";
+        PROCESS_INFORMATION process{};
+        // a missing vulkan driver should end up in the launcher and not in a message box
+        UINT oldMode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+        BOOL started = CreateProcessA(
+            program.c_str(), command.data(), nullptr, nullptr, log != INVALID_HANDLE_VALUE,
+            CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, nullptr, flameDir.c_str(), &startup, &process
+        );
+        SetErrorMode(oldMode);
+        if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
+        if (!started) return "Failed to start " + program;
+        struct ProcessGuard {
+            PROCESS_INFORMATION &process;
+            void stop() {
+                if (WaitForSingleObject(process.hProcess, 0) != WAIT_TIMEOUT) return;
+                TerminateProcess(process.hProcess, 1);
+                WaitForSingleObject(process.hProcess, 5000);
+            }
+            ~ProcessGuard() {
+                stop();
+                CloseHandle(process.hThread);
+                CloseHandle(process.hProcess);
+            }
+        } guard{process};
+        // without vulkan the program crashes, and the crash dialog of wine keeps the process alive
+        std::string failure;
+        std::vector<const Job::File *> waiting;
+        for (auto &file : job->files) waiting.push_back(&file);
+        int doneNow = 0;
+        int madeNow = 0;
+        auto finishSheet = [&](const Job::File &file) {
+            int failed = cutSheet(*file.sheet, outputDir + "\\" + file.name);
+            missing += failed;
+            if (failed == 0) ++madeNow;
+        };
+        DWORD lastProgress = GetTickCount();
+        while (WaitForSingleObject(process.hProcess, 200) == WAIT_TIMEOUT) {
+            const size_t before = waiting.size();
+            std::erase_if(waiting, [&](const Job::File *file) {
+                const std::string result = outputDir + "\\" + file->name;
+                if (!fileExists(result)) return false;
+                if (file->sheet != nullptr) {
+                    // a sheet takes long, so its tiles are saved at once and not lost by a cancel
+                    if (_cancel || !isCompletePng(result)) return false;
+                    finishSheet(*file);
+                }
+                doneNow += file->cost;
+                return true;
+            });
+            if (waiting.size() != before) lastProgress = GetTickCount();
+            _done = doneBefore + doneNow;
+            if (doneNow == 0 && logTells(logPath, {"vkCreateInstance failed", "invalid gpu device"})) failure = No_Vulkan;
+            else if (GetTickCount() - lastProgress > Stall_Milliseconds) failure = "The upscaler stopped working";
+            if (_cancel || !failure.empty()) {
+                guard.stop();
+                break;
+            }
+        }
+
+        // the exit code is not enough: the program returns 0 for files it could not write.
+        // the finished files are also kept after a cancel, the next start goes on with the rest
+        for (const Job::File *file : waiting) if (file->sheet != nullptr && !_cancel) finishSheet(*file);
+        for (auto &file : job->files) {
+            doneBefore += file.cost;
+            if (file.sheet != nullptr) continue;
+            const std::string result = outputDir + "\\" + file.name;
+            const bool isGood = (isUsablePng(result) || isLargePng(result)) && isCompletePng(result);
+            if (isGood && MoveFileA(result.c_str(), (targetDir + "\\" + file.name).c_str())) ++madeNow;
+            else ++missing;
+        }
+        _done = doneBefore;
+        if (_cancel) return "Cancelled";
+        if (!failure.empty()) return failure + ". See flame\\" + Log_Name;
+        if (madeNow == 0) return std::string(No_Vulkan) + ". See flame\\" + Log_Name;
     }
     if (missing != 0) return std::to_string(missing) + " textures could not be made. See flame\\" + Log_Name;
     return "";
