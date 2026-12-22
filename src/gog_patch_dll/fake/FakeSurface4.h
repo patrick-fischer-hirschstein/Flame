@@ -21,6 +21,9 @@ namespace gog {
 
         inline LPDIRECTDRAWSURFACE4 orig() { return f8_orig_surf; }
 
+        // to be called before lost surfaces get restored: remembers which ones lose their content
+        static void markLostContents();
+
         /*** IUnknown methods ***/
         STDMETHOD(QueryInterface) (THIS_ REFIID riid, LPVOID FAR * ppvObj) override;
         STDMETHOD_(ULONG,Release) (THIS) override;

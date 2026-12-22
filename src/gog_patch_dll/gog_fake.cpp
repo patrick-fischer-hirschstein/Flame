@@ -7,6 +7,8 @@
 #include <fake/FakeD3D.h>
 #include <fake/FakeD3D2.h>
 #include <fake/FakeZBuffer.h>
+#include <fake/FakeSurface.h>
+#include <fake/FakeSurface4.h>
 #include <cstdint>
 #include <gog_globals.h>
 #include <gog_cfg.h>
@@ -65,16 +67,37 @@ void gog::Fake_Redraw() {
         gog_assert_failed("Redraw:51");
     }
     if (g_isRendererPaused) return;
+    // the window can be shown again while the surfaces the game draws to are still lost
+    Fake_RestoreLostSurfaces();
     HRESULT hr = orig::pIDirectDrawSurface4_coop->Blt(
             &gog::g_renderRect,
             orig::pIDirectDrawSurface4_last, NULL, 0x1000000, NULL);
     if (hr != DDERR_SURFACELOST) return;
     static_assert(DDERR_SURFACELOST == 0x887601C2);
+    Fake_RestoreLostSurfaces();
+}
+
+bool gog::Fake_RestoreLostSurfaces() {
+    if (g_isRendererPaused || g_isSceneDrawing) return false;
+    if (orig::pIDirectDraw4 == nullptr || orig::pIDirectDrawSurface4_coop == nullptr) return false;
+    static_assert(DDERR_SURFACELOST == 0x887601C2);
+    auto isLost = [](IDirectDrawSurface4 *surf) { return surf != nullptr && surf->IsLost() == DDERR_SURFACELOST; };
+    IDirectDrawSurface4 *drawSurf = FakeSurface::instance_cpy != nullptr ? FakeSurface::instance_cpy->orig() : nullptr;
+    if (
+        !isLost(orig::pIDirectDrawSurface4_coop) && !isLost(orig::pIDirectDrawSurface4_last) && !isLost(drawSurf)
+        && !isLost(orig::pIDirectDrawSurface4_zbuf)
+    ) return false;
+    // surfaces can not be restored before the game has the screen again
+    if (orig::pIDirectDraw4->TestCooperativeLevel() != DD_OK) return false;
     gog_debug("Restoring all surfaces");
+    // The memory of the surfaces comes back but not what was in it. The game has to know which
+    // textures are affected, it loads them again
+    FakeSurface4::markLostContents();
     orig::pIDirectDraw4->RestoreAllSurfaces();
     if (gog::g_isColorFill)
         orig::pIDirectDrawSurface4_coop->Blt(NULL, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, NULL);
     static_assert((DDBLT_COLORFILL | DDBLT_WAIT) == 0x1000400);
+    return true;
 }
 
 void gog::Fake_InitRenderRect() {

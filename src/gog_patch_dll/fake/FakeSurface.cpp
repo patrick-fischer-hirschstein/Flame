@@ -457,6 +457,9 @@ HRESULT FakeSurface::Lock(LPRECT pRect, LPDDSURFACEDESC pDesc, DWORD a4, HANDLE 
     static_assert(sizeof(DDSURFACEDESC2) == 124);
 
     HRESULT hr = this->f88_orig_surf->Lock(pRect, &desc, a4, a5);
+    if (hr == DDERR_SURFACELOST && Fake_RestoreLostSurfaces()) {
+        hr = this->f88_orig_surf->Lock(pRect, &desc, a4, a5);
+    }
     if (FAILED(hr)) return hr;
 
     DWORD dwSize = pDesc->dwSize;

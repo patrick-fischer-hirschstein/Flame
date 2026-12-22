@@ -7,9 +7,22 @@
 #include <fake/FakeTexture.h>
 #include <gog_fake.h>
 #include <gog_debug.h>
+#include <unordered_set>
 
 using namespace gog;
 
+namespace {
+    // not members of the class: its layout is the one of the gog patch
+    std::unordered_set<FakeSurface4 *> g_surfaces;
+    std::unordered_set<FakeSurface4 *> g_lostContents;  // surfaces that have to be filled again
+}
+
+void FakeSurface4::markLostContents() {
+    for (FakeSurface4 *surf : g_surfaces) {
+        if (surf->fC_isModSurf || surf->f8_orig_surf == nullptr) continue;
+        if (surf->f8_orig_surf->IsLost() == DDERR_SURFACELOST) g_lostContents.insert(surf);
+    }
+}
 
 FakeSurface4::FakeSurface4(LPDIRECTDRAWSURFACE4 orig_surf, bool isModSurf) {
     this->f8_orig_surf = orig_surf;
@@ -21,6 +34,7 @@ FakeSurface4::FakeSurface4(LPDIRECTDRAWSURFACE4 orig_surf, bool isModSurf) {
     static_assert(sizeof(DDSURFACEDESC2) == 124);
     HRESULT hr = this->f8_orig_surf->GetSurfaceDesc(&this->f14_desc);
     if (FAILED(hr)) gog_assert_failed("FakeSurface4::FakeSurface4:200");
+    g_surfaces.insert(this);
 }
 
 FakeSurface4::FakeSurface4(LPDDSURFACEDESC2 pDesc) {
@@ -49,6 +63,7 @@ FakeSurface4::FakeSurface4(LPDDSURFACEDESC2 pDesc) {
         this->f8_orig_surf = nullptr;
         __debugbreak();
     }
+    g_surfaces.insert(this);
 }
 
 HRESULT FakeSurface4::QueryInterface(REFIID riid, LPVOID FAR *ppvObj) {
@@ -71,6 +86,8 @@ HRESULT FakeSurface4::QueryInterface(REFIID riid, LPVOID FAR *ppvObj) {
 ULONG FakeSurface4::Release(void) {
     if (--this->refs != 0)
         return this->refs;
+    g_surfaces.erase(this);
+    g_lostContents.erase(this);
     if (this->f8_orig_surf) {
         this->f8_orig_surf->Release();
         this->f8_orig_surf = nullptr;
@@ -107,10 +124,15 @@ HRESULT FakeSurface4::BltFast(DWORD x, DWORD y, LPDIRECTDRAWSURFACE4 srcSurf_, L
     if (srcSurf) srcSurf_1 = srcSurf->f8_orig_surf;
     HRESULT hr;
     hr = this->f8_orig_surf->BltFast(x, y, srcSurf_1, srcRect, a6);
+    if (hr == DDERR_SURFACELOST) {  // the game is not on the screen: load the texture when it is back
+        g_lostContents.insert(this);
+        return DD_OK;
+    }
     if (FAILED(hr)) {
         gog_assert_failed_hr("FakeSurface4::BltFast:282", hr);
         return hr;
     }
+    g_lostContents.erase(this);
     if (!this->fC_isModSurf) return hr;
     if (!orig::pIDirectDrawSurface4_coop) {
         gog_assert_failed("FakeSurface4::BltFast:285");
@@ -200,7 +222,9 @@ HRESULT FakeSurface4::Initialize(LPDIRECTDRAW, LPDDSURFACEDESC2) {
 }
 
 HRESULT FakeSurface4::IsLost(void) {
-    return DD_OK;
+    // the game creates its textures again if one of them is lost. Wait until it is on the screen
+    if (g_isRendererPaused || g_lostContents.empty()) return DD_OK;
+    return g_lostContents.count(this) != 0 ? DDERR_SURFACELOST : DD_OK;
 }
 
 HRESULT FakeSurface4::Lock(LPRECT pRect, LPDDSURFACEDESC2 surf, DWORD a4, HANDLE a5) {
