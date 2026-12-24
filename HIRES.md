@@ -11,6 +11,7 @@ the original game, what Flame fixes and what Flame Hellfire adds. This file desc
   inside Flame instead of a separate `dsound.dll` proxy
 - [sharper textures](#sharper-textures) for the HUD, the dungeon, the 3D map and the main menu, made
   from the files of the own game with a button in the launcher
+- [calm water and lava](#calm-water-and-lava) with bump mapping
 - [any resolution up to the desktop resolution](#any-resolution-up-to-the-desktop-resolution),
   selectable in the [graphics options of the main menu](#resolution-switch-in-the-main-menu)
 - the [main menu in the game resolution](#main-menu-in-the-game-resolution), with scaled movies
@@ -169,6 +170,31 @@ Deleting the folder or `flame:hires:upscaled-textures = false` brings back the o
 No game file is changed. With a reduced texture quality of the game (`Texture_Reduction_Level` above
 0) some of the upscaled textures are drawn in the small size again.
 
+### Calm water and lava
+
+With `-EnableBumpMapping` the game does not draw its animated water. It adds a picture of a cave with
+torches (`BumpWaterEnvMap0`, 128x128 pixels over several tiles) to a plain colour, and a bump map should
+break it up into waves. Wine and Proton offer no texture format for bump maps, so only the blurred
+picture with its orange and green spots is left. Every splash moves it by up to its whole size in steps
+of 50 ms, which makes the spots jump.
+
+`flame:hires:calm-water` draws this water with two layers of soft wave crests that slide slowly over each
+other, over the colour of deep water with a faint rest of the glow. The wave textures (1024x1024 with
+mipmaps) are computed at the start of the game, no file is needed. The movement depends on the time and not on the
+frame rate, and splashes only bend the waves a little. `false` brings back the water of the game.
+
+The lava has the same weakness: two round glows (`BumpLavaEnvMap0`) are added to the crust and moved by a wave
+that goes on with every frame, so they jump faster the faster the game runs. `flame:hires:calm-lava` keeps
+the crust and lets two layers of heat (512x512, also computed) slide slowly over it. The wave takes 10
+seconds with every frame rate. `false` brings back the lava of the game.
+
+Both options are in the tab `Hellfire` of the [launcher](#configuration) too. Without bump mapping they change
+nothing.
+
+![Water before and after](doc/hires-4k/water-1to1.png)
+
+![Lava before and after](doc/hires-4k/lava-1to1.png)
+
 ### Any resolution up to the desktop resolution
 
 The display mode list of the built-in GOG DirectDraw replacement additionally reports the requested
@@ -312,6 +338,10 @@ upscaled-textures = true
 export-hud-textures = false
 # write the textures with 128x128 pixels into flame/texture-export-128
 export-full-textures = false
+# sharp water with slow waves, only with bump mapping. false: water of the game
+calm-water = true
+# lava with a slow glow, only with bump mapping. false: lava of the game
+calm-lava = true
 # zoom limits in 1/4096 tiles, 0 keeps the value of the data file
 zoom-min = 8000
 zoom-max = 150000
@@ -331,6 +361,8 @@ menu-fullres = true
 | `flame:hires:font-scale` | `100` | In-game font size in percent. `100` keeps the proportions of 1024x768, `0` disables the font fix. |
 | `flame:hires:hud-fixes` | `true` | HUD fixes for wide and high resolutions, see above. |
 | `flame:hires:upscaled-textures` | `true` | Use the png files of `Data/EngineTextures/upscaled` in place of the textures of the same name. Without the folder nothing changes. |
+| `flame:hires:calm-water` | `true` | Sharp water with slow waves in place of the blurred one, see above. Only with bump mapping. |
+| `flame:hires:calm-lava` | `true` | Lava with a slow glow in place of the jumping one, see above. Only with bump mapping. |
 | `flame:hires:export-hud-textures` | `false` | Write the HUD textures as png files into `flame/texture-export`, see above. |
 | `flame:hires:export-full-textures` | `false` | Write the textures with 128x128 pixels into `flame/texture-export-128`, see above. |
 | `flame:hires:zoom-min` | `8000` | Closest zoom level. |
@@ -361,6 +393,11 @@ files with a wrong size or content. The larger textures were tested in the main 
 in the first campaign level. The button of the launcher was tested under Wine: making all files,
 making missing ones, cancelling and going on, switching on and off, and a system without Vulkan. Making
 all files was also tested under Proton.
+
+The calm water was tested at 1920x1080 with a saved game under Wine and Proton, near and far, with
+artificial splashes and without bump mapping. The calm lava was tested on a changed skirmish map under Wine
+and Proton. Both switches of the launcher were tested. Not tested with them: 4K, switching to the
+desktop, long play sessions, splashes made by creatures and lava in a campaign level.
 
 Escape in the main menu was tested in most sub menus, in a text input, while assigning a key and during
 the start of the game. Switching to the desktop was tested in the main menu and in a level, also

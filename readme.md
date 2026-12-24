@@ -96,6 +96,7 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Settings | All options of Flame in one list, with the names of the config file. | [A tab of its own](#settings-in-the-launcher) for the additions, sorted by topic and with sliders. |
 | Sound after switching to the desktop | Is opened again without a check. After a failure the game stays silent or crashes. | Is tried again until it works. |
 | Bump mapping | Could stop the game with an exception in Flame. | Fixed. |
+| Water and lava with bump mapping | Blurred water with coloured spots, lava with round glows. Both jump, the lava faster with a higher frame rate. Seen under Wine and Proton. | [Sharp water with slow waves and lava with a slow glow](#water-and-lava), the same at every frame rate. |
 
 No game file is changed by any of this. The high resolution fixes for the camera and the idea of
 the font fix come from [dk2hires](https://github.com/TheMorpheus407/dk2hires) by TheMorpheus407 and
@@ -190,6 +191,15 @@ A text input with its box:
 
 ![Text input before and after](doc/hires-4k/ingame-text-input-1to1.png)
 
+<a id="water-and-lava"></a>
+Water and lava with bump mapping (`-EnableBumpMapping`), here under Wine. The coloured spots of the water and the
+round glows of the lava are pictures that the game adds. They jump, while the new waves and the new glow
+slide slowly. [HIRES.md](HIRES.md#calm-water-and-lava) explains the cause and how to switch it off:
+
+![Water before and after](doc/hires-4k/water-1to1.png)
+
+![Lava before and after](doc/hires-4k/lava-1to1.png)
+
 HUD textures doubled by the [button in the launcher](#sharper-textures-with-one-click), at
 1920x1080 and at 3840x2160:
 
@@ -224,7 +234,8 @@ are described in [HIRES.md](HIRES.md).
 ## Status
 
 Tested with the German GOG version 1.7 on Linux under Wine from 1024x768 to 3840x2160. Not tested:
-Windows, the Steam and disc versions, multiplayer and other languages. The details are in the
+Windows, the Steam and disc versions, multiplayer and other languages. The calm water and lava were not
+tested in 4K, in long sessions and with a switch to the desktop. The details are in the
 [status section of HIRES.md](HIRES.md#status). Use it at your own risk and keep a backup of your
 saves.
 
