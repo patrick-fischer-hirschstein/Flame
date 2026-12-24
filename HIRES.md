@@ -93,6 +93,12 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
 All of them can be switched off together with `flame:hires:hud-fixes`. The
 [readme](readme.md#before-and-after) shows them before and after.
 
+### Sound after a return from the desktop
+
+The game closes the sound mixer on every return from another window and opens it again, but did not
+look whether that worked. After a failure it stayed silent or crashed. Now a failed opening is
+repeated every two seconds, and the failure is written to `flame/sound.log`.
+
 ### Sharper textures
 
 **HUD.** The textures of the HUD are small. An icon of the room list has 64x64 pixels and is drawn three

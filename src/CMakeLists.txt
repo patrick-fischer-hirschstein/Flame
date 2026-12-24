@@ -160,6 +160,7 @@ add_library(${TARGET} SHARED
         patches/micro_patches.cpp
         patches/game_version_patch.cpp
         patches/logging.cpp
+        patches/reopen_sound.cpp
         patches/inspect_tools.cpp
         patches/original_compatible.cpp
         patches/protocol_dump.cpp

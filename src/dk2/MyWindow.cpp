@@ -19,6 +19,7 @@
 #include "dk2_globals.h"
 #include "patches/micro_patches.h"
 #include "patches/remember_window_location_and_size.h"
+#include "patches/reopen_sound.h"
 #include "patches/opengl/opengl_patch.h"
 #include "dk2/engine/scene/MyDdSurface_flags.h"
 #include "tools/visual_debug.h"
@@ -231,11 +232,7 @@ int dk2::MyWindow::prepareScreenEx(
         }
     }
     if (!cmd_flag_NOSOUND) {
-        if (g_MySound_ptr->v_sub_567210())
-            g_MySound_ptr->v_fun_5677E0();
-        else
-            g_MySound_ptr->v_set_number_of_channels(
-                    MyResources_instance.soundCfg.numberOfChannels);
+        patch::reopen_sound::open();
         MyResources_instance.soundCfg.readOrCreate();
     }
     this->isWindowed = isWindowed;

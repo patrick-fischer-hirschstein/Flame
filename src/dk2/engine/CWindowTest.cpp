@@ -14,6 +14,7 @@
 #include "patches/logging.h"
 #include "patches/micro_patches.h"
 #include "patches/remember_window_location_and_size.h"
+#include "patches/reopen_sound.h"
 #include "patches/replace_mouse_dinput_to_user32.h"
 #include "patches/show_wireframe.h"
 #include "patches/use_wheel_to_zoom.h"
@@ -326,6 +327,8 @@ void dk2::MyWindow::prepareScreen() {
         this->recreateRequest = 0;
         this->doCallInit3d = 1;
     }
+
+    if (!cmd_flag_NOSOUND) patch::reopen_sound::tick();
 
     int needBlt = MyWindow_instance.isNeedBlt();
 
