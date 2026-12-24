@@ -15,7 +15,8 @@
 // The file of the texture GUI\Rooms\lair is gui~rooms~lair.png: lower case, ~ for the backslash.
 // One flat folder is what the upscalers read and write.
 // The button also makes larger files of the textures with 128x128 pixels, see large_textures.cpp:
-// 256 pixels for the dungeon and the creatures, 512 for the 3d map and the main menu, see map_textures.cpp
+// 256 pixels for the dungeon and the creatures, 512 for the 3d map and the main menu, see map_textures.cpp,
+// and for the earth and the dungeon heart, see ground_textures.cpp
 //
 // see dk2/engine/scene/MyCESurfHandle.cpp
 //
@@ -27,6 +28,7 @@
 #include <patches/alternative_resources.h>
 #include <patches/logging.h>
 #include <patches/map_textures.h>
+#include <patches/ground_textures.h>
 #include <tools/flame_config.h>
 #include <windows.h>
 #include <cstdint>
@@ -433,16 +435,19 @@ namespace {
             std::string name;  // of the png
             int cost;  // for the progress
             const patch::map_textures::Sheet *sheet;  // null if the file is a texture
+            bool isGround;  // the texture gets a border before and a structure afterwards
+
+            bool needsWork() const { return sheet != nullptr || isGround; }
         };
         int scale;
         int noise;
         std::vector<File> files;
 
         // a unit is about the time for a 64x64 texture. the upscaler doubles twice for the scale of 4
-        void add(const std::string &name, int width, int height, const patch::map_textures::Sheet *sheet = nullptr) {
+        void add(const std::string &name, int width, int height, const patch::map_textures::Sheet *sheet = nullptr, bool isGround = false) {
             int cost = width * height / (Export_MaxSize * Export_MaxSize);
             if (cost < 1) cost = 1;
-            files.push_back({name, scale == 4 ? cost * 5 : cost, sheet});
+            files.push_back({name, scale == 4 ? cost * 5 : cost, sheet, isGround});
         }
     };
 
@@ -535,6 +540,7 @@ void patch::upscaled_textures::Upscaler::setEnabled(bool value) {
 // not understand a game folder with letters outside of ascii
 std::string patch::upscaled_textures::Upscaler::run() {
     using namespace patch::map_textures;
+    using namespace patch::ground_textures;
     const std::string flameDir = std::string(dk2::fs_getExeDir()) + "flame";
     const std::string inputDir = flameDir + "\\" + Work_Input;
     const std::string outputDir = flameDir + "\\" + Work_Output;
@@ -560,7 +566,7 @@ std::string patch::upscaled_textures::Upscaler::run() {
 
     // an older download only has one of the models
     const bool hasKeepModel = fileExists(std::string(dk2::fs_getExeDir()) + Program_Dir + "\\" + Keep_Model);
-    Job hud{2, Noise_Remove}, water{4, hasKeepModel ? Noise_Keep : Noise_Remove}, closeUp{4, Noise_Remove}, dungeon{2, Noise_Remove};
+    Job hud{2, Noise_Remove}, water{4, hasKeepModel ? Noise_Keep : Noise_Remove}, closeUp{4, Noise_Remove}, ground{4, Noise_Remove}, dungeon{2, Noise_Remove};
     for (auto &entry : cache.entries) {
         if (isMissing(pngName(entry.name))) hud.add(pngName(entry.name), entry.width, entry.height);
     }
@@ -577,14 +583,40 @@ std::string patch::upscaled_textures::Upscaler::run() {
     for (auto &entry : cache.fullEntries) {
         std::string name = pngName(entry.name);
         if (isTile.count(name) != 0 || !isMissing(name)) continue;
-        (isCloseUp(name) ? closeUp : dungeon).add(name, entry.width, entry.height);
+        if (isGround(name.substr(0, name.size() - 4))) {
+            ground.add(name, entry.width + 2 * Border, entry.height + 2 * Border, nullptr, true);
+        } else {
+            (isCloseUp(name) ? closeUp : dungeon).add(name, entry.width, entry.height);
+        }
     }
     int todo = 0;
-    for (const Job *job : {&hud, &water, &closeUp, &dungeon}) for (auto &file : job->files) todo += file.cost;
+    for (const Job *job : {&hud, &water, &closeUp, &ground, &dungeon}) for (auto &file : job->files) todo += file.cost;
     _todo = todo;
+
+    auto writeRgb = [](const Image &image, const std::string &path) {
+        std::vector<uint8_t> png;
+        if (lodepng::encode(png, image.rgb, image.width, image.height, LCT_RGB) != 0) return false;
+        FILE *out = fopen(path.c_str(), "wb");
+        if (out == nullptr) return false;
+        bool written = fwrite(png.data(), 1, png.size(), out) == png.size();
+        return fclose(out) == 0 && written;
+    };
+    auto readRgb = [](const std::string &path, Image &image, int width, int height) {
+        std::vector<uint8_t> png;
+        unsigned w = 0, h = 0;
+        if (!isCompletePng(path) || !readFile(path, png)) return false;
+        if (lodepng::decode(image.rgb, w, h, png, LCT_RGB) != 0) return false;
+        image.width = (int) w;
+        image.height = (int) h;
+        return image.width == width && image.height == height;
+    };
 
     auto writeInput = [&](const Job::File &file) {
         const std::string path = inputDir + "\\" + file.name;
+        if (file.isGround) {
+            Image texture;
+            return cache.readImage(*textures.at(file.name), texture) && writeRgb(addBorder(texture), path);
+        }
         if (file.sheet == nullptr) return cache.writePng(*textures.at(file.name), path);
         const Sheet &sheet = *file.sheet;
         Image joined(sheet.columns * Full_Size, sheet.rows * Full_Size);  // black where a tile does not exist
@@ -596,12 +628,16 @@ std::string patch::upscaled_textures::Upscaler::run() {
             if (!cache.readImage(*it->second, tile)) return false;
             putTile(joined, tile, i % sheet.columns, i / sheet.columns);
         }
-        std::vector<uint8_t> png;
-        if (lodepng::encode(png, joined.rgb, joined.width, joined.height, LCT_RGB) != 0) return false;
-        FILE *out = fopen(path.c_str(), "wb");
-        if (out == nullptr) return false;
-        bool written = fwrite(png.data(), 1, png.size(), out) == png.size();
-        return fclose(out) == 0 && written;
+        return writeRgb(joined, path);
+    };
+
+    // returns the number of textures that could not be made
+    auto finishGround = [&](const std::string &name, const std::string &path) {
+        const int size = (Full_Size + 2 * Border) * 4;
+        Image large;
+        if (!readRgb(path, large, size, size)) return 1;
+        Image texture = addDetail(large, name.substr(0, name.size() - 4));
+        return writeImage(texture, outputDir + "\\tile.png", targetDir + "\\" + name) ? 0 : 1;
     };
 
     // cuts the sheet into the tiles of the game. returns the number of tiles that could not be made
@@ -610,17 +646,9 @@ std::string patch::upscaled_textures::Upscaler::run() {
         for (int i = 0; i < (int) sheet.tiles.size(); ++i) {
             if (textures.count(sheet.tiles[i] + ".png") != 0 && isMissing(sheet.tiles[i] + ".png")) missing.push_back(i);
         }
-        Image large;
-        {
-            std::vector<uint8_t> png;
-            unsigned width = 0, height = 0;
-            if (!isCompletePng(path) || !readFile(path, png)) return (int) missing.size();
-            if (lodepng::decode(large.rgb, width, height, png, LCT_RGB) != 0) return (int) missing.size();
-            large.width = (int) width;
-            large.height = (int) height;
-        }
         const int size = Full_Size * 4;
-        if (large.width != sheet.columns * size || large.height != sheet.rows * size) return (int) missing.size();
+        Image large;
+        if (!readRgb(path, large, sheet.columns * size, sheet.rows * size)) return (int) missing.size();
         if (sheet.hasWater) sharpenWater(large);
         int failed = 0;
         for (int i : missing) {
@@ -632,7 +660,7 @@ std::string patch::upscaled_textures::Upscaler::run() {
 
     int missing = 0;
     int doneBefore = 0;
-    for (const Job *job : {&hud, &water, &closeUp, &dungeon}) {
+    for (const Job *job : {&hud, &water, &closeUp, &ground, &dungeon}) {
         if (job->files.empty()) continue;
         removePngDir(inputDir);  // of the last job or of a run that was killed
         removePngDir(outputDir);
@@ -686,8 +714,9 @@ std::string patch::upscaled_textures::Upscaler::run() {
         for (auto &file : job->files) waiting.push_back(&file);
         int doneNow = 0;
         int madeNow = 0;
-        auto finishSheet = [&](const Job::File &file) {
-            int failed = cutSheet(*file.sheet, outputDir + "\\" + file.name);
+        auto finishFile = [&](const Job::File &file) {
+            const std::string result = outputDir + "\\" + file.name;
+            int failed = file.isGround ? finishGround(file.name, result) : cutSheet(*file.sheet, result);
             missing += failed;
             if (failed == 0) ++madeNow;
         };
@@ -697,10 +726,10 @@ std::string patch::upscaled_textures::Upscaler::run() {
             std::erase_if(waiting, [&](const Job::File *file) {
                 const std::string result = outputDir + "\\" + file->name;
                 if (!fileExists(result)) return false;
-                if (file->sheet != nullptr) {
+                if (file->needsWork()) {
                     // a sheet takes long, so its tiles are saved at once and not lost by a cancel
                     if (_cancel || !isCompletePng(result)) return false;
-                    finishSheet(*file);
+                    finishFile(*file);
                 }
                 doneNow += file->cost;
                 return true;
@@ -717,10 +746,10 @@ std::string patch::upscaled_textures::Upscaler::run() {
 
         // the exit code is not enough: the program returns 0 for files it could not write.
         // the finished files are also kept after a cancel, the next start goes on with the rest
-        for (const Job::File *file : waiting) if (file->sheet != nullptr && !_cancel) finishSheet(*file);
+        for (const Job::File *file : waiting) if (file->needsWork() && !_cancel) finishFile(*file);
         for (auto &file : job->files) {
             doneBefore += file.cost;
-            if (file.sheet != nullptr) continue;
+            if (file.needsWork()) continue;
             const std::string result = outputDir + "\\" + file.name;
             const bool isGood = (isUsablePng(result) || isLargePng(result)) && isCompletePng(result);
             if (isGood && MoveFileA(result.c_str(), (targetDir + "\\" + file.name).c_str())) ++madeNow;

@@ -115,6 +115,11 @@ creatures get 256 pixels, the 3D map and the hall of the main menu, which are se
 get 512. The land of the 3D map consists of 3x3 textures. They are enlarged as one picture, so there
 is no seam between them, and the chiselled stone of the water around the land gets its relief back.
 
+The earth, gold, gems, claimed floors, the tops of the walls and the dungeon heart (60 textures) cover
+most of the screen and get 512 pixels as well. Enlarging alone only makes smooth areas out of them,
+because the original has no grain. So the launcher adds a fine relief of crumbs and grains to the earth
+and of chisel marks to the stone, see `src/patches/ground_textures.cpp`.
+
 The game has no such textures and this build does not contain any, because they would be derived
 from the graphics of the game. They are made from the files of the own game instead.
 
@@ -124,10 +129,11 @@ from the graphics of the game. They are made from the files of the own game inst
 
 - It reads 536 HUD textures and 629 textures with 128x128 pixels from `DK2TextureCache`, runs the
   upscaler in `flame/waifu2x` and puts the results into `Data/EngineTextures/upscaled`. The game does
-  not have to be started for it. It takes about five minutes on an integrated GPU and about 100 MB, `Play` is
+  not have to be started for it. It takes about seven minutes on an integrated GPU and about 110 MB, `Play` is
   locked for that time. After a cancel the finished files are kept and the next click goes on.
 - Only missing files are made. A file that is already in the folder is never replaced, so textures
-  of your own are safe. Delete the folder to make all of them again.
+  of your own are safe. Delete the folder to make all of them again. This is also the way to get the
+  sharper earth and dungeon heart if the folder was made by build 10 or older.
 - When all files are there the button switches `flame:hires:upscaled-textures` on and off.
 - The upscaler needs a graphics card with Vulkan. If it fails the button says so, its tooltip gives
   the reason and the output of the upscaler is in `flame/texture-upscale.log`. Wine may show a crash

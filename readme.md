@@ -111,7 +111,7 @@ the main menu, with the AI upscaler
 
 ![The button of the launcher: create, progress, on](doc/hires-4k/launcher-textures.png)
 
-- It is done once, takes about five minutes on an integrated GPU and needs about 100 MB. A click on the running button
+- It is done once, takes about seven minutes on an integrated GPU and needs about 110 MB. A click on the running button
   cancels it, the next one goes on with the rest.
 - Afterwards the same button switches between the original and the sharper textures.
 - It needs a graphics card with Vulkan. Without one nothing changes and the game stays as it is.
