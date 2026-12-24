@@ -363,7 +363,8 @@ making missing ones, cancelling and going on, switching on and off, and a system
 all files was also tested under Proton.
 
 Escape in the main menu was tested in most sub menus, in a text input, while assigning a key and during
-the start of the game. Switching to the desktop was tested in the main menu and in a level.
+the start of the game. Switching to the desktop was tested in the main menu and in a level, also
+with an artificial failure of the sound. A real loss of the sound could not be reproduced.
 
 Not tested: Windows, the Steam and disc versions, multiplayer (also its lobby in the main menu),
 text input fields of the main menu, languages other than German, long play sessions and desktops

@@ -85,8 +85,8 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Resolution | Seven 4:3 modes in the menu. Other sizes have to be forced with `flame:game-res`, in some cases with registry edits. | Any resolution up to the desktop resolution. The graphics options of the main menu list the desktop resolution and common sizes with its aspect ratio. |
 | Camera | The higher the resolution, the closer the camera. | Hor+: the same area as at 1024x768 from top to bottom, more to the sides on a wide screen. |
 | In-game fonts | Tiny at every resolution the game does not know. | Scaled with the screen height at every resolution, size adjustable. |
-| HUD | Overlapping digits, minimap out of its frame, buttons of the minimap that react next to their picture, covered menu titles, distorted sliders and bar ends on wide screens, text inputs with a box that is too low. | Counters, sliders, mana box, options menus, key list, minimap with its buttons, bar ends and text inputs fit. |
-| Textures | HUD icons of 64x64 and dungeon textures of 128x128 pixels, blurry on a large screen. | [A button in the launcher](#sharper-textures-with-one-click) enlarges them with an AI upscaler from the files of the own game. |
+| HUD | Overlapping digits, minimap out of its frame, buttons of the minimap that react next to their picture, covered menu titles, distorted sliders and bar ends on wide screens, text inputs with a box that is too low, a progress sector that hangs out of its button. | Counters, sliders, progress sectors, mana box, options menus, key list, minimap with its buttons, bar ends and text inputs fit. |
+| Textures | HUD icons of 64x64 and dungeon textures of 128x128 pixels, blurry on a large screen. | [A button in the launcher](#sharper-textures-with-one-click) enlarges them with an AI upscaler from the files of the own game. The earth, the gold and the dungeon heart also get a fine structure that the original does not have. |
 | Main menu | 640x480 stretched to the screen. A forced menu resolution stops the game when a movie starts. | Runs in the game resolution: the 3D hall fills a wide screen, text is drawn sharp, movies are scaled. |
 | Loading screen | Black at every resolution without a picture, for example 1920x1080. | The best fitting picture is shown scaled, with the progress bar. |
 | Zoom | Narrow range; Flame widens it a little. | Limits of 8000..150000 for every way to zoom, adjustable. |
@@ -94,6 +94,7 @@ Flame takes care of the game code. The list below is a summary of the Flame sour
 | Quit entry | "Quit to Windows". | "Quit to Desktop". |
 | Escape in the main menu | Does nothing in most menus. | Goes back one level, in the top menu it leaves the game. |
 | Settings | All options of Flame in one list, with the names of the config file. | [A tab of its own](#settings-in-the-launcher) for the additions, sorted by topic and with sliders. |
+| Sound after switching to the desktop | Is opened again without a check. After a failure the game stays silent or crashes. | Is tried again until it works. |
 | Bump mapping | Could stop the game with an exception in Flame. | Fixed. |
 
 No game file is changed by any of this. The high resolution fixes for the camera and the idea of
@@ -102,17 +103,26 @@ are reimplemented inside Flame. Each point is described in [HIRES.md](HIRES.md).
 
 ## Sharper textures with one click
 
-The icons, buttons and frames of the game are small pictures from 1999. The launcher that opens
-before the game has a button that enlarges 1165 of them, also the ones of the dungeon, the 3D map and
-the main menu, with the AI upscaler
-[waifu2x](https://github.com/nihui/waifu2x-ncnn-vulkan):
+The textures of the game are small pictures from 1999. The launcher that opens before the game has a
+button that enlarges 1165 of them with the AI upscaler
+[waifu2x](https://github.com/nihui/waifu2x-ncnn-vulkan): the icons, buttons and frames of the HUD, the
+dungeon with its creatures, the 3D map and the main menu.
+
+![Earth, gold and walls before and after](doc/hires-4k/earth-textures-1to1.png)
+
+The earth, the gold, the claimed floor and the dungeon heart fill most of the screen, but their
+originals have no grain that could be enlarged. They get four times the width and height, and the
+launcher adds a fine relief of crumbs and chisel marks.
 
 ![HUD textures before and after, enlarged twice](doc/hires-4k/hud-textures-2x.png)
 
 ![The button of the launcher: create, progress, on](doc/hires-4k/launcher-textures.png)
 
-- It is done once, takes about seven minutes on an integrated GPU and needs about 110 MB. A click on the running button
-  cancels it, the next one goes on with the rest.
+- It is done once, takes about seven minutes on an integrated GPU and needs about 110 MB. A click on
+  the running button cancels it, the next one goes on with the rest.
+- **Textures of build 10 or older:** the button never replaces a file. For the sharper earth and
+  dungeon heart delete the folder `Data/EngineTextures/upscaled` in the game directory and click the
+  button again. Keep a copy if you put textures of your own there.
 - Afterwards the same button switches between the original and the sharper textures.
 - It needs a graphics card with Vulkan. Without one nothing changes and the game stays as it is.
 - The textures are made on your computer from your own game. The download contains the upscaler, but
@@ -185,9 +195,12 @@ HUD textures doubled by the [button in the launcher](#sharper-textures-with-one-
 
 ![HUD textures before and after](doc/hires-4k/hud-textures-1to1.png)
 
-The dungeon and the 3D map with the larger textures of the same button, at 1920x1080:
+The dungeon, the dungeon heart and the 3D map with the larger textures of the same button, at
+1920x1080:
 
 ![Dungeon before and after](doc/hires-4k/dungeon-textures-1to1.png)
+
+![Dungeon heart before and after](doc/hires-4k/heart-textures-1to1.png)
 
 ![3D map before and after](doc/hires-4k/map-textures-1to1.png)
 
