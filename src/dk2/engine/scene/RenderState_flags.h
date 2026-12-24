@@ -20,5 +20,7 @@
 #define RenderState_diffuseAlpha        0x4000
 #define RenderState_bumpMapSimple       0x8000
 #define RenderState_bumpMapLuminance   0x10000
+#define RenderState_water              0x20000  // flame, see patches/water.cpp
+#define RenderState_lava               0x40000  // flame, see patches/water.cpp
 
 #endif //FLAME_RENDERSTATE_FLAGS_H

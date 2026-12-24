@@ -20,6 +20,7 @@
 #include "patches/opengl/opengl_patch.h"
 #include "tools/visual_debug.h"
 #include "dk2/engine/primitive/2d/world/CEngineDynamicHeightField.h"
+#include "patches/water.h"
 #include "dk2/engine/primitive/CEngineStaticMesh.h"
 #include "dk2/engine/scene/RenderState_flags.h"
 #include "dk2/engine/primitives/CEnginePrimitiveBase_dump.h"
@@ -128,6 +129,7 @@ void dk2::AtlasMeshGroup_performDrawCall() {
             _m_empty();
         } else {
             MyDirectDraw_prepareTexture(pGroup->renderFlags_x2[texStageIdx]);
+            patch::water::bindTextures(pGroup->renderFlags_x2[texStageIdx]);
             MyDirectDraw_DrawTriangleList(texStageIdx, dk2::g_DrawTriangleList_trianglesCount, dk2::g_DrawTriangleList_verticesCount);
         }
     }

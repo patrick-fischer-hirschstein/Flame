@@ -554,6 +554,7 @@
 0059D7F0 int CPCEngineInterface::drawScene()
 0059D900 int CPCEngineInterface::init3d()
 005A2570 int CPCEngineInterface::createDynamicHeightField_water(uint32_t, uint32_t, CWorldEntry *, Obj448C20 *, int, int, Color3ub *, int)
+005A2BE0 int CPCEngineInterface::createDynamicHeightField_lava(uint32_t, int, CWorldEntry *, Obj448C20 *, int, int, Color3ub *, int)
 
 # MyNBitTexture
 005B3340 uint8_t *__cdecl MyNBitTexture_f14_renderIfInScreen(int, int, int, Bgraf)

@@ -2,6 +2,7 @@
 // Created by DiaLight on 1/22/2026.
 //
 #include "dk2_functions.h"
+#include "patches/water.h"
 #include "dk2_globals.h"
 #include "dk2/MyCESurfHandle.h"
 #include "dk2/Triangle24.h"
@@ -11,6 +12,7 @@
 #include "patches/logging.h"
 #include "patches/opengl/opengl_patch.h"
 #include "MyDirectDraw_flags.h"
+#include "RenderState_flags.h"
 #include "dk2/engine/game_engine.h"
 #include "tools/visual_debug.h"
 #include <exception>
@@ -310,6 +312,7 @@ void dk2::drawHardware3D() {
                         renderer_bindStageTexture(tri_pHolders_x4[stage], stage);
                     }
                     // draw
+                    patch::water::bindTextures(tri_renderFlags);
                     MyDirectDraw_DrawTriangleList(0, ren_surfCount, ren_dst_vertexIdx);
                 }
                 ren_surfCount = 0;

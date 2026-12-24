@@ -172,6 +172,7 @@ add_library(${TARGET} SHARED
         patches/texture_planes.cpp
         patches/ground_textures.cpp
         patches/large_textures.cpp
+        patches/water.cpp
         patches/desktop_quit_text.cpp
         patches/auto_network.cpp
         patches/scheduler.cpp

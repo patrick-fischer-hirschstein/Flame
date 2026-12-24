@@ -23,8 +23,13 @@
 #include "dk2/engine/scene/RenderState_flags.h"
 #include "dk2/engine/scene/MyDirectDraw_flags.h"
 #include "patches/opengl/visual_value.h"
+#include "patches/water.h"
 #include <sstream>
 
+
+// flag of the create functions: draw it with patches/water.cpp
+static constexpr int CreateFlag_calmWater = 0x02000000;
+static constexpr int CreateFlag_calmLava = 0x04000000;
 
 namespace dk2 {
 
@@ -141,6 +146,15 @@ void dk2::CEngineDynamicHeightField::appendToSceneObject2EList(AppendObject2EArg
             renderState |= RenderState_bumpMapSimple;
         }
 
+        if ((this->f38_flags38 & CreateFlag_calmWater) != 0) {
+            renderState &= ~(RenderState_bumpMapLuminance | RenderState_bumpMapSimple);
+            renderState |= RenderState_water;
+        }
+        if ((this->f38_flags38 & CreateFlag_calmLava) != 0) {
+            renderState &= ~(RenderState_bumpMapLuminance | RenderState_bumpMapSimple);
+            renderState |= RenderState_lava;
+        }
+
         MyCESurfHandle *surfh_x3[] {
                 v11_diffuseSH,
                 v22_bumpSH,
@@ -188,6 +202,15 @@ void dk2::CEngineDynamicHeightField::_addRenderObj(int _4F0, SceneObject2E *a1) 
 
     Color3f v53_color = g_color_760A98 + this->f3C_color3C;
     __renderFun_setSceneObject2E(a1, 1, NULL, NULL, this->f34__diffuseAlpha, this->f38_flags38 & 0x10000);
+
+    const bool isCalmWater = (this->f38_flags38 & CreateFlag_calmWater) != 0;
+    const bool isCalmLava = (this->f38_flags38 & CreateFlag_calmLava) != 0;
+    if (isCalmWater || isCalmLava) {  // these textures are not in an atlas
+        for (int i = isCalmLava ? 1 : 0; i < 3; ++i) {
+            g_texUMul[i] = g_texVMul[i] = 1.f;
+            g_texUAdd[i] = g_texVAdd[i] = 0.f;
+        }
+    }
 
     float progSize = 1.0 / (double) this->f4_count4;
 
@@ -245,6 +268,13 @@ void dk2::CEngineDynamicHeightField::_addRenderObj(int _4F0, SceneObject2E *a1) 
                         progOffs,
                         lumLoc + lumOffs,
                 };
+                if (isCalmWater) {
+                    patch::water::setUvs(uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4, (float) y / this->f4_count4, f);
+                    patch::water::setLight(a2);
+                }
+                if (isCalmLava) {
+                    patch::water::setLavaUvs(uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4, (float) y / this->f4_count4);
+                }
                 g_Vertex_setColorUv(idxLT, &a2, uvs);
             }
             if ((g_vertexFlags[idxRT] & Vertex_unvisitedColorUv) != 0) {
@@ -259,6 +289,13 @@ void dk2::CEngineDynamicHeightField::_addRenderObj(int _4F0, SceneObject2E *a1) 
                         progOffs + Uv2f {progSize, 0},
                         lumLoc + lumOffs + Uv2f {uvSize, 0},
                 };
+                if (isCalmWater) {
+                    patch::water::setUvs(uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4 + progSize, (float) y / this->f4_count4, f);
+                    patch::water::setLight(a2);
+                }
+                if (isCalmLava) {
+                    patch::water::setLavaUvs(uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4 + progSize, (float) y / this->f4_count4);
+                }
                 g_Vertex_setColorUv(idxRT, &a2, uvs);
             }
             if ((g_vertexFlags[idxRB] & Vertex_unvisitedColorUv) != 0) {
@@ -273,6 +310,13 @@ void dk2::CEngineDynamicHeightField::_addRenderObj(int _4F0, SceneObject2E *a1) 
                         progOffs + Uv2f {progSize, progSize},
                         lumLoc + lumOffs + Uv2f {uvSize, uvSize},
                 };
+                if (isCalmWater) {
+                    patch::water::setUvs(uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4 + progSize, (float) y / this->f4_count4 + progSize, f);
+                    patch::water::setLight(a2);
+                }
+                if (isCalmLava) {
+                    patch::water::setLavaUvs(uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4 + progSize, (float) y / this->f4_count4 + progSize);
+                }
                 g_Vertex_setColorUv(idxRB, &a2, uvs);
             }
             if ((g_vertexFlags[idxLB] & Vertex_unvisitedColorUv) != 0) {
@@ -287,6 +331,13 @@ void dk2::CEngineDynamicHeightField::_addRenderObj(int _4F0, SceneObject2E *a1) 
                         progOffs + Uv2f {0, progSize},
                         lumLoc + lumOffs + Uv2f {0, uvSize},
                 };
+                if (isCalmWater) {
+                    patch::water::setUvs(v65_uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4, (float) y / this->f4_count4 + progSize, f);
+                    patch::water::setLight(a2);
+                }
+                if (isCalmLava) {
+                    patch::water::setLavaUvs(v65_uvs, this->f1C_loc.x, this->f1C_loc.y, (float) x / this->f4_count4, (float) y / this->f4_count4 + progSize);
+                }
                 g_Vertex_setColorUv(idxLB, &a2, v65_uvs);
             }
         }
@@ -311,6 +362,10 @@ int dk2::CPCEngineInterface::createDynamicHeightField_water(
     if (!MyResources_instance.video_settings.sine_wave_water) {
         Vec3f v85_vec {(float) a2_x, (float) a3_y, 0.0};
 
+        const bool isCalmWater = (MyDirectDraw_instance.flags & MyDirectDraw_isBumpmappingSimpleEnabled) != 0
+                && patch::water::isReady();
+        if (isCalmWater) patch::water::updateSurface(*a5, this->updateCount);
+
         uint32_t width = a5->size20 + 1;
         for (int y = width - 1; y >= 0; --y) {
             unsigned int v41 = a3_y * a5->size20 + y;
@@ -318,6 +373,12 @@ int dk2::CPCEngineInterface::createDynamicHeightField_water(
                 int v46 = a5->f10 * (v41 & (a5->f14 - 1));
                 int v68 = (a2_x * a5->size20 + x) & (a5->f10 - 1);
                 int idx = v46 + v68;
+                if (isCalmWater) {
+                    patch::water::Point point = patch::water::getPoint(idx);
+                    v88_flArr[width * y + x] = -0.9f - point.height;
+                    v89_vecArr[width * y + x] = norm(point.normal);
+                    continue;
+                }
 
                 Vec3i &v51 = a5->pVec3i_0[idx];
                 int16_t *i16Arr = a5->i16Arr;
@@ -347,6 +408,7 @@ int dk2::CPCEngineInterface::createDynamicHeightField_water(
         }
         CEngineDynamicHeightField *pDynHF = (CEngineDynamicHeightField *) MyHeap_alloc(0x54);
         try_level = 1;
+        if (isCalmWater) a9_flags |= CreateFlag_calmWater;
         if (pDynHF) {
             CEnginePrimitiveBase *v33 = (CEnginePrimitiveBase *) pDynHF->constructor(
                     &v85_vec,
@@ -414,3 +476,53 @@ int dk2::CPCEngineInterface::createDynamicHeightField_water(
     }
 }
 
+
+int dk2::CPCEngineInterface::createDynamicHeightField_lava(
+        uint32_t a2_x,
+        int a3_y,
+        CWorldEntry *a4_worldEntry,
+        Obj448C20 *a5,
+        int a6_x,
+        int a7_y,
+        Color3ub *a8_color,
+        int a9_flags) {
+    float heights[81];
+    Vec3f normals[81];
+    const bool isBump = (MyDirectDraw_instance.flags & MyDirectDraw_isBumpmappingSimpleEnabled) != 0;
+    const bool isCalmLava = isBump && patch::water::isLavaReady();
+
+    // two waves along x and y with the length of two tiles, 128 steps for one period
+    auto angle = [&](int i, uint32_t tile) {
+        if (isCalmLava) return (float) ((32.0 * i / 128 - 0.5 * (tile & 1) + patch::water::getLavaPhase()) * 2 * 3.14159265);
+        const uint32_t step = 32 * (uint32_t) i - 64 * tile + this->updateCount;
+        return (float) ((step << 10) & 0x1FFFF) * 3.1415927f * 0.000015258789f;
+    };
+    // the slope only shades the calm lava, less of it keeps the light steady
+    const float slope = isCalmLava ? 0.3f : 1.0f;
+    const int width = a5->size20 + 1;
+    for (int y = 0; y < width; ++y) {
+        const float angleY = angle(y, a3_y);
+        for (int x = 0; x < width; ++x) {
+            const float angleX = angle(x, a2_x);
+            heights[width * y + x] = (float) (std::sin(angleX) * 0.04 + std::sin(angleY) * 0.04 - 0.85);
+            normals[width * y + x] = norm(Vec3f {std::cos(angleX) * slope, std::cos(angleY) * slope, -3.0f});
+        }
+    }
+
+    Vec3f loc {(float) a2_x, (float) (uint32_t) a3_y, 0};
+    Color3f color {(float) a8_color->r / 255.f, (float) a8_color->g / 255.f, (float) a8_color->b / 255.f};
+    if (isBump) a9_flags |= 0x8000;
+    if (isCalmLava) a9_flags |= CreateFlag_calmLava;
+    CEngineDynamicHeightField *field = (CEngineDynamicHeightField *) MyHeap_alloc(0x54);
+    CEnginePrimitiveBase *primitive = nullptr;
+    if (field) {
+        primitive = (CEnginePrimitiveBase *) field->constructor(
+                &loc,
+                a5->size20, heights, normals,
+                a4_worldEntry->idx, this->bump_lava_bump_map, this->bump_lava_env_map,
+                a9_flags, 0.69999999f, &color,
+                this->animInterpolationFactorC1);
+    }
+    Meshes3dDynamic_byConstructor_register(primitive);
+    return 1;
+}

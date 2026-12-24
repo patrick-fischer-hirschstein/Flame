@@ -22,6 +22,7 @@
 #include "MyDirectDraw_flags.h"
 #include "RenderState_flags.h"
 #include "patches/large_textures.h"
+#include "patches/water.h"
 #include <exception>
 #include <string>
 
@@ -444,6 +445,7 @@ int __cdecl dk2::static_MyDirectDraw_devTexture_init(MyDirectDraw *mydd) {
 
 void dk2::MyDirectDraw_devTexture_destroy() {
     if (!SurfHashList2_initialized) return;
+    patch::water::release();
     if (CEngineSurfaceScaler_instance.orig_128x128_8a8r8g8b)
         CEngineSurfaceScaler_instance.orig_128x128_8a8r8g8b->v_scalar_destructor(1u);
     if (CEngineSurfaceScaler_instance.scaled_128x128_8a8r8g8b)
@@ -545,6 +547,7 @@ void __cdecl dk2::static_MyDirectDraw_triangles_init(MyDirectDraw *a1) {
     memcpy(&MyDirectDraw_instance_triangles, a1, sizeof(MyDirectDraw_instance_triangles));
     g_mgsr_currentDrawFlags = 0;
     g_texStage = 1;
+    patch::water::prepare();
     if ( (MyDirectDraw_instance_triangles.flags & MyDirectDraw_isSoftware3D_MMX) != 0 ) {
         mgsr_pDrawFun = mgsr_drawFuns[48];
         mgsr_setDrawFun(0);
@@ -617,6 +620,10 @@ void __cdecl dk2::MyDirectDraw_prepareTexture(int flags) {
     int disabledFlags = g_mgsr_currentDrawFlags & ~flags;
     IDirect3DDevice3 *dev = MyDirectDraw_instance_triangles.d3d3_halDevice;
     if (disabledFlags) {
+        if ((disabledFlags & (RenderState_water | RenderState_lava)) != 0) {
+            patch::water::disableStates();
+            useStages = 1;
+        }
         if ((disabledFlags & (RenderState_bumpMapLuminance | RenderState_bumpMapSimple)) != 0) {
             dev->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
             dev->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
@@ -728,6 +735,10 @@ void __cdecl dk2::MyDirectDraw_prepareTexture(int flags) {
 
             dev->SetTextureStageState(2, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
+            useStages = 3;
+        }
+        if ((enabledFlags & (RenderState_water | RenderState_lava)) != 0) {
+            patch::water::enableStates((enabledFlags & RenderState_lava) != 0);
             useStages = 3;
         }
     }

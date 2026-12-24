@@ -161,9 +161,14 @@ HRESULT FakeSurface4::Flip(LPDIRECTDRAWSURFACE4, DWORD) {
     return DDERR_GENERIC;
 }
 
-HRESULT FakeSurface4::GetAttachedSurface(LPDDSCAPS2, LPDIRECTDRAWSURFACE4 *) {
-    gog_unused_function_called("FakeSurface4::GetAttachedSurface");
-    return DDERR_GENERIC;
+HRESULT FakeSurface4::GetAttachedSurface(LPDDSCAPS2 caps, LPDIRECTDRAWSURFACE4 *ppSurf) {
+    // the next mipmap level. the game itself never asks for it
+    IDirectDrawSurface4 *orig_surf = nullptr;
+    HRESULT hr = this->f8_orig_surf->GetAttachedSurface(caps, &orig_surf);
+    if (FAILED(hr)) return hr;
+    *ppSurf = new FakeSurface4(orig_surf, false);
+    orig_surf->Release();  // the constructor has its own reference
+    return DD_OK;
 }
 
 HRESULT FakeSurface4::GetBltStatus(DWORD) {

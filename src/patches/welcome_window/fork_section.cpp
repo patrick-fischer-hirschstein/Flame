@@ -36,6 +36,8 @@ namespace {
         {nullptr, "flame:hires:hud-fixes", "HUD fixes for wide screens", Check},
         {nullptr, "flame:desktop-quit-text", "\"Quit to Desktop\" in the end game menu", Check},
         {"Textures", "flame:hires:upscaled-textures", "Use the sharper textures", Check},
+        {nullptr, "flame:hires:calm-water", "Sharp and calm water (with bump mapping)", Check},
+        {nullptr, "flame:hires:calm-lava", "Calm lava (with bump mapping)", Check},
         {nullptr, "flame:hires:export-hud-textures", "Export the HUD textures", Check},
         {nullptr, "flame:hires:export-full-textures", "Export the 128x128 textures", Check},
         {"Controls", "flame:menu-escape", "Escape goes back in the main menu", Check},
