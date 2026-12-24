@@ -41,6 +41,11 @@ namespace patch::hud_fixes {
     // place in the frame of the minimap. unchanged up to 4:3
     int minimapButtonX(int units, uint32_t screenWidth, uint32_t screenHeight);
 
+    // makes the sector that shows the progress of an icon as high as the icon.
+    // called with the vertices (x, y, u, v) of every 2D mesh and the place of the return address
+    void fitButtonSector(
+        float *vertices, int count, void **returnAddress, uint32_t screenWidth, uint32_t screenHeight);
+
     // horizontal distance of a mouse position to the center of the minimap, in HUD units as
     // the game expects it. false: use the calculation of the game
     bool minimapClickOffsetX(int mouseX, uint32_t screenWidth, uint32_t screenHeight, int &offsetX);

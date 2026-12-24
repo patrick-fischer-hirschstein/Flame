@@ -86,6 +86,9 @@ The HUD is laid out for 4:3 and stretched to the screen, which shows on wide and
 - The panels next to the minimap are placed with the screen width, which left a black gap between
   the minimap and the bottom panel on wide screens. The stone background of the panel continues
   behind the minimap now.
+- The red sector that shows the progress on a button (research, construction, recharge) was computed
+  as a part of a square with the width of the button. Wider than 4:3 a button is lower than wide, so
+  the sector hung out at the bottom. It has the shape of the button now.
 
 All of them can be switched off together with `flame:hires:hud-fixes`. The
 [readme](readme.md#before-and-after) shows them before and after.

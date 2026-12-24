@@ -59,6 +59,8 @@ namespace {
         "- the minimap stays inside of its frame on wide screens\n"
         "- the buttons of the minimap react and light up where they are painted on wide screens\n"
         "- mana and gold are right aligned in one line, mana income and upkeep stand left of the mana\n"
+        "- the sector over an icon of the panel that shows research, production or recharge\n"
+        "  fits the icon on wide screens\n"
         "- sliders of the options keep their proportions on wide screens, the knob fills the bar\n"
         "- more room between the entries of the options menus, icons in a line with the text\n"
         "- the dark ends of the wooden bars are not stretched over the edge of the screen\n"
@@ -312,6 +314,38 @@ void patch::hud_fixes::onGameLayout(dk2::WindowCfg **windows, uint32_t screenWid
     for (const Part &part : parts) {
         part.cfg->x_offs = (uint16_t) (fix ? yUnitsAsX(part.offset, screenWidth, screenHeight) : part.offset);
         part.cfg->width = (uint16_t) (fix ? yUnitsAsX(part.width, screenWidth, screenHeight) : part.width);
+    }
+}
+
+// The panel shows progress (research, production, recharge) with a sector of the icon that turns like
+// the hand of a clock. CEngine2DMeshSurface_create2 makes it with the width of the button as the edge of
+// a square. On wide screens the button is lower than wide: the sector hangs out of its lower edge, and
+// its picture does not match the icon behind it.
+void patch::hud_fixes::fitButtonSector(
+        float *vertices, int count, void **returnAddress, uint32_t screenWidth, uint32_t screenHeight) {
+    constexpr uintptr_t Sector_ReturnAddress = 0x0041F464;  // the call in CEngine2DMeshSurface_create2
+    constexpr int CallerFrame = (9 * 4 + 4 + 4 * 4 + 0x10C) / 4;  // arguments, return address, registers, locals
+    constexpr int SizeArg = 3;
+    // buttons that draw their icon with a width and a height of their own: tabs, icons of the panel, talisman.
+    // the other users of the function draw a square picture
+    struct Range { uintptr_t begin, end; };
+    constexpr Range buttons[] = {{0x00412260, 0x004129A0}, {0x00412FC0, 0x00414210}, {0x00424840, 0x00424EC0}};
+
+    if ((uintptr_t) *returnAddress != Sector_ReturnAddress) return;
+    if (!isEnabled() || screenWidth == 0 || screenHeight == 0) return;
+    void **frame = returnAddress + CallerFrame;
+    auto caller = (uintptr_t) *frame;
+    bool found = false;
+    for (const Range &range : buttons) found |= caller >= range.begin && caller < range.end;
+    if (!found) return;
+
+    constexpr int Stride = 4;  // x, y, u, v
+    float size = *(float *) &frame[SizeArg];
+    float ratio = (float) (screenHeight * 4) / (float) (screenWidth * 3);
+    float top = vertices[1] - size / 2;  // the first vertex is the center
+    for (int i = 0; i < count; ++i) {
+        float &y = vertices[i * Stride + 1];
+        y = top + (y - top) * ratio;
     }
 }
 

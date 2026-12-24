@@ -17,7 +17,10 @@
 #include "dk2/engine/scene/Vertex_flags.h"
 #include "dk2/engine/scene/RenderState_flags.h"
 #include "patches/opengl/visual_value.h"
+#include "dk2/CDefaultPlayerInterface.h"
+#include "patches/gui/game/hud_fixes.h"
 #include <cmath>
+#include <intrin.h>
 
 
 int __cdecl dk2::CEngine2DMeshSurface_create(
@@ -30,6 +33,9 @@ int __cdecl dk2::CEngine2DMeshSurface_create(
         Vec3f *a7_vec,
         float a8,
         int a9_flags) {
+    const CGuiManager &gui = CDefaultPlayerInterface_instance.cgui_manager;
+    patch::hud_fixes::fitButtonSector(
+        (float *) a3_16xbuf, a1_16xbuf_count, (void **) _AddressOfReturnAddress(), gui.width, gui.height);
     while (true) {
         CEngine2DMeshSurface *newObj = (CEngine2DMeshSurface *) MyHeap_alloc(sizeof(CEngine2DMeshSurface));
         int try_level = 0;
